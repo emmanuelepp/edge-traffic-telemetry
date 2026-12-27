@@ -218,6 +218,54 @@ __marimo__/
 .streamlit/secrets.toml
 
 # =============================================================================
+# C++ / CMake
+# =============================================================================
+
+# Build trees (build/ is already covered above)
+build-*/
+cmake-build-*/
+out/
+
+# In-source CMake leftovers
+CMakeCache.txt
+CMakeFiles/
+CMakeUserPresets.json
+cmake_install.cmake
+CTestTestfile.cmake
+install_manifest.txt
+compile_commands.json
+_deps/
+Testing/
+
+# Objects and libraries
+*.o
+*.a
+*.so.*
+*.gch
+*.pch
+
+# Coverage, profiling and crash dumps
+*.gcda
+*.gcno
+*.profraw
+*.profdata
+perf.data*
+callgrind.out.*
+core.[0-9]*
+vgcore.*
+
+# Nsight Systems / Compute captures
+*.nsys-rep
+*.qdstrm
+*.ncu-rep
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~
+
+# =============================================================================
 # edge vision / TensorRT / datasets
 # =============================================================================
 
@@ -225,6 +273,10 @@ __marimo__/
 *.pt
 *.pth
 *.onnx
+*.onnx.data
+*.onnx_data
+*.safetensors
+*.torchscript
 *.wts
 weights/
 models/
@@ -238,6 +290,8 @@ models/
 *.calib
 calibration_cache/
 calib/
+*.npy
+*.npz
 
 # Datasets (download scripts live in scripts/)
 data/
@@ -250,8 +304,12 @@ datasets/
 *.mp4
 *.mkv
 *.avi
+*.mov
+*.webm
+*.ts
 *.h264
 *.hevc
+*.h265
 frames/
 clips/
 recordings/
@@ -266,8 +324,11 @@ tegrastats_*.txt
 !results/*.json
 !results/*.md
 
-# Local configuration and secrets
-config.local.yaml
+# Local configuration and secrets (the camera URL carries its password)
+*.local.yaml
+*.local.yml
+.env.*
+!.env.example
 *.pem
 *.key
 credentials.json

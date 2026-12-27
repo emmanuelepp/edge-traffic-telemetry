@@ -1,0 +1,84 @@
+#include <gtest/gtest.h>
+
+#include <filesystem>
+#include <fstream>
+#include <stdexcept>
+#include <string>
+
+#include "traffic/config.hpp"
+
+namespace {
+
+constexpr const char* kValid = R"(
+source: {uri: "clip.mp4"}
+detection: {model: "models/yolov8n.pt", imgsz: 640, confidence_threshold: 0.5, classes: [2, 3, 5, 7]}
+output: {save_frames: true, frames_dir: "output/frames", frame_interval: 30}
+)";
+
+class ConfigTest : public ::testing::Test {
+protected:
+    void SetUp() override {
+        const auto* test = ::testing::UnitTest::GetInstance()->current_test_info();
+        path_ = std::filesystem::path(::testing::TempDir()) /
+                (std::string("traffic_") + test->name() + ".yaml");
+    }
+    void TearDown() override { std::filesystem::remove(path_); }
+
+    traffic::Config load(const std::string& yaml) {
+        std::ofstream(path_) << yaml;
+        return traffic::load_config(path_);
+    }
+
+    std::string error_for(const std::string& yaml) {
+        try {
+            (void)load(yaml);
+        } catch (const std::runtime_error& error) {
+            return error.what();
+        }
+        return "";
+    }
+
+    static std::string replaced(std::string text, const std::string& from, const std::string& to) {
+        return text.replace(text.find(from), from.size(), to);
+    }
+
+    std::filesystem::path path_;
+};
+
+TEST_F(ConfigTest, ReadsEveryField) {
+    const auto config = load(kValid);
+    EXPECT_EQ(config.source.uri, "clip.mp4");
+    EXPECT_EQ(config.detection.model, "models/yolov8n.pt");
+    EXPECT_EQ(config.detection.imgsz, 640);
+    EXPECT_FLOAT_EQ(config.detection.confidence_threshold, 0.5F);
+    EXPECT_EQ(config.detection.classes, (std::vector<int>{2, 3, 5, 7}));
+    EXPECT_TRUE(config.output.save_frames);
+    EXPECT_EQ(config.output.frames_dir, "output/frames");
+    EXPECT_EQ(config.output.frame_interval, 30);
+}
+
+TEST_F(ConfigTest, TellsFilesFromLiveStreams) {
+    EXPECT_FALSE(load(kValid).source.is_live());
+    EXPECT_TRUE(load(replaced(kValid, "clip.mp4", "rtsp://cam/Preview_01_main")).source.is_live());
+}
+
+TEST_F(ConfigTest, NamesTheMissingKey) {
+    EXPECT_NE(error_for(replaced(kValid, "imgsz: 640, ", "")).find("detection.imgsz"),
+              std::string::npos);
+}
+
+TEST_F(ConfigTest, RejectsInvalidValues) {
+    EXPECT_NE(error_for(replaced(kValid, "640", "big")).find("detection.imgsz"), std::string::npos);
+    EXPECT_NE(error_for(replaced(kValid, "640", "650")).find("multiple of 32"), std::string::npos);
+    EXPECT_NE(error_for(replaced(kValid, "0.5", "1.5")).find("between 0 and 1"), std::string::npos);
+}
+
+TEST_F(ConfigTest, ReportsMissingFile) {
+    EXPECT_THROW((void)traffic::load_config("does/not/exist.yaml"), std::runtime_error);
+}
+
+TEST(RepoConfig, DefaultConfigIsValid) {
+    EXPECT_NO_THROW((void)traffic::load_config(PROJECT_ROOT "/configs/config.yaml"));
+}
+
+}  // namespace

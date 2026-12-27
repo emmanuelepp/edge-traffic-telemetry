@@ -1,8 +1,9 @@
 source:
-  path: "/home/emma/Videos/traffic-test.mp4"
+  uri: "/home/emma/Videos/traffic-test.mp4"  # video file or rtsp:// URL
 
 detection:
-  model: "yolov8n.pt"
+  model: "models/yolov8n.pt"
+  imgsz: 640
   confidence_threshold: 0.5
   classes: [2,3,5,7]
 
