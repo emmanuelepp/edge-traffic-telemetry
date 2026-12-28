@@ -75,4 +75,19 @@ void clip(std::vector<Detection>& detections, cv::Size image) {
     }
 }
 
+std::string_view vehicle_type(int class_id) {
+    switch (class_id) {
+        case 2:
+            return "car";
+        case 3:
+            return "motorcycle";
+        case 5:
+            return "bus";
+        case 7:
+            return "truck";
+        default:
+            return "other";
+    }
+}
+
 }

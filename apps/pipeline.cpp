@@ -1,10 +1,12 @@
+#include <chrono>
 #include <cstdlib>
 #include <exception>
+#include <iomanip>
 #include <iostream>
-#include <opencv2/core.hpp>
 
 #include "traffic/capture.hpp"
 #include "traffic/config.hpp"
+#include "traffic/detector.hpp"
 
 int main(int argc, char** argv) {
     const char* path = argc > 1 ? argv[1] : "configs/config.yaml";
@@ -12,14 +14,25 @@ int main(int argc, char** argv) {
         const traffic::Config config = traffic::load_config(path);
 
         std::cout << "source: " << (config.source.is_live() ? "live stream" : "video file") << '\n'
-                  << "model:  " << config.detection.model << " @ " << config.detection.imgsz << '\n'
-                  << "opencv: " << CV_VERSION << '\n';
+                  << "engine: " << config.detection.engine << '\n'
+                  << std::fixed << std::setprecision(2);
 
+        traffic::Detector detector(config.detection);
         traffic::Capture capture(config.source.uri);
-              while (const auto frame = capture.next()) {
+        while (const auto frame = capture.next()) {
+            const auto start = std::chrono::steady_clock::now();
+            const auto detections = detector.detect(frame->image);
+            const std::chrono::duration<double, std::milli> elapsed =
+                std::chrono::steady_clock::now() - start;
+
             if (frame->index % 20 == 0) {
                 std::cout << "frame " << frame->index << "  " << frame->timestamp.count() / 1000
-                          << " ms  " << frame->image.cols << 'x' << frame->image.rows << '\n';
+                          << " ms  detected in " << elapsed.count() << " ms ";
+                for (const auto& detection : detections) {
+                    std::cout << ' ' << traffic::vehicle_type(detection.class_id) << ' '
+                              << detection.confidence;
+                }
+                std::cout << '\n';
             }
         }
     } catch (const std::exception& error) {

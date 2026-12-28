@@ -14,8 +14,10 @@ struct SourceConfig {
 
 struct DetectionConfig {
     std::string model;
+    std::string engine;
     int imgsz = 640;
     float confidence_threshold = 0.5F;
+    float iou_threshold = 0.7F;
     std::vector<int> classes;  // COCO class ids
 };
 

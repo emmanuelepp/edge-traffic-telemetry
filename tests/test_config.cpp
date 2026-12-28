@@ -11,7 +11,8 @@ namespace {
 
 constexpr const char* kValid = R"(
 source: {uri: "clip.mp4"}
-detection: {model: "models/yolov8n.pt", imgsz: 640, confidence_threshold: 0.5, classes: [2, 3, 5, 7]}
+detection: {model: "models/yolov8n.pt", engine: "models/yolov8n.engine",
+            imgsz: 640, confidence_threshold: 0.5, iou_threshold: 0.7, classes: [2, 3, 5, 7]}
 output: {save_frames: true, frames_dir: "output/frames", frame_interval: 30}
 )";
 
@@ -49,8 +50,10 @@ TEST_F(ConfigTest, ReadsEveryField) {
     const auto config = load(kValid);
     EXPECT_EQ(config.source.uri, "clip.mp4");
     EXPECT_EQ(config.detection.model, "models/yolov8n.pt");
+    EXPECT_EQ(config.detection.engine, "models/yolov8n.engine");
     EXPECT_EQ(config.detection.imgsz, 640);
     EXPECT_FLOAT_EQ(config.detection.confidence_threshold, 0.5F);
+    EXPECT_FLOAT_EQ(config.detection.iou_threshold, 0.7F);
     EXPECT_EQ(config.detection.classes, (std::vector<int>{2, 3, 5, 7}));
     EXPECT_TRUE(config.output.save_frames);
     EXPECT_EQ(config.output.frames_dir, "output/frames");
@@ -71,6 +74,7 @@ TEST_F(ConfigTest, RejectsInvalidValues) {
     EXPECT_NE(error_for(replaced(kValid, "640", "big")).find("detection.imgsz"), std::string::npos);
     EXPECT_NE(error_for(replaced(kValid, "640", "650")).find("multiple of 32"), std::string::npos);
     EXPECT_NE(error_for(replaced(kValid, "0.5", "1.5")).find("between 0 and 1"), std::string::npos);
+    EXPECT_NE(error_for(replaced(kValid, "0.7", "1.7")).find("iou_threshold"), std::string::npos);
 }
 
 TEST_F(ConfigTest, ReportsMissingFile) {

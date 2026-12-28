@@ -2,6 +2,7 @@
 
 #include <opencv2/core.hpp>
 #include <span>
+#include <string_view>
 #include <vector>
 
 #include "traffic/config.hpp"
@@ -22,5 +23,7 @@ struct Detection {
 [[nodiscard]] std::vector<Detection> nms(std::vector<Detection> detections, float iou_threshold);
 
 void clip(std::vector<Detection>& detections, cv::Size image);
+
+[[nodiscard]] std::string_view vehicle_type(int class_id);
 
 }

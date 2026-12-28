@@ -36,13 +36,17 @@ Config parse(const YAML::Node& root) {
 
     auto& detection = config.detection;
     detection.model = require<std::string>(root, "detection", "model");
+    detection.engine = require<std::string>(root, "detection", "engine");
     detection.imgsz = require<int>(root, "detection", "imgsz");
     detection.confidence_threshold = require<float>(root, "detection", "confidence_threshold");
+    detection.iou_threshold = require<float>(root, "detection", "iou_threshold");
     detection.classes = require<std::vector<int>>(root, "detection", "classes");
     check(detection.imgsz > 0 && detection.imgsz % 32 == 0,
           "'detection.imgsz' must be a positive multiple of 32");
     check(detection.confidence_threshold >= 0.0F && detection.confidence_threshold <= 1.0F,
           "'detection.confidence_threshold' must be between 0 and 1");
+    check(detection.iou_threshold >= 0.0F && detection.iou_threshold <= 1.0F,
+          "'detection.iou_threshold' must be between 0 and 1");
 
     auto& output = config.output;
     output.save_frames = require<bool>(root, "output", "save_frames");

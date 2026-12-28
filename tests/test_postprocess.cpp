@@ -62,4 +62,12 @@ TEST(Clip, CutsTheBoxAtTheEdgeOfTheImage) {
     EXPECT_EQ(detections[0].box, cv::Rect2f(0, 50, 80, 70));
 }
 
+TEST(VehicleType, NamesTheClassesInTheConfig) {
+    EXPECT_EQ(traffic::vehicle_type(2), "car");
+    EXPECT_EQ(traffic::vehicle_type(3), "motorcycle");
+    EXPECT_EQ(traffic::vehicle_type(5), "bus");
+    EXPECT_EQ(traffic::vehicle_type(7), "truck");
+    EXPECT_EQ(traffic::vehicle_type(0), "other");
+}
+
 }

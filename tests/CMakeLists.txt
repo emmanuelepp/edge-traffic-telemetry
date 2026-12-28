@@ -16,7 +16,10 @@ add_executable(traffic_tests
 target_link_libraries(traffic_tests PRIVATE traffic_core GTest::gtest_main)
 target_compile_definitions(traffic_tests PRIVATE PROJECT_ROOT="${PROJECT_SOURCE_DIR}")
 if(TARGET traffic_gpu)
-  target_sources(traffic_tests PRIVATE test_gpu.cpp)
+  target_sources(traffic_tests PRIVATE
+    test_detector.cpp
+    test_engine.cpp
+    test_gpu.cpp)
   target_link_libraries(traffic_tests PRIVATE traffic_gpu)
 endif()
 gtest_discover_tests(traffic_tests)

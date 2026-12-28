@@ -35,15 +35,18 @@ find_package(CUDAToolkit QUIET)
 find_package(TensorRT-Enterprise CONFIG QUIET)
 if(CUDAToolkit_FOUND AND TensorRT-Enterprise_FOUND)
   message(STATUS "TensorRT ${TensorRT_VERSION} found, building the GPU code")
-  add_library(traffic_gpu INTERFACE)
-  target_link_libraries(traffic_gpu INTERFACE traffic_core TRT::tensorrt CUDA::cudart)
+  add_library(traffic_gpu
+    src/detector.cpp
+    src/engine.cpp)
+  target_link_libraries(traffic_gpu PUBLIC traffic_core TRT::tensorrt CUDA::cudart)
+  target_compile_options(traffic_gpu PRIVATE -Wall -Wextra -Wpedantic)
+
+  add_executable(pipeline apps/pipeline.cpp)
+  target_link_libraries(pipeline PRIVATE traffic_gpu)
+  target_compile_options(pipeline PRIVATE -Wall -Wextra -Wpedantic)
 else()
   message(STATUS "TensorRT not found, skipping the GPU code")
 endif()
-
-add_executable(pipeline apps/pipeline.cpp)
-target_link_libraries(pipeline PRIVATE traffic_core)
-target_compile_options(pipeline PRIVATE -Wall -Wextra -Wpedantic)
 
 include(CTest)
 if(BUILD_TESTING)
