@@ -17,7 +17,7 @@ Work in progress.
 - [x] Configuration loading and validation
 - [x] YOLOv8n export to ONNX
 - [x] Capture from a video file or RTSP camera, with automatic reconnection
-- [ ] Letterbox and NMS
+- [x] Letterbox and NMS
 - [ ] Vehicle detection and type with TensorRT
 - [ ] FP32, FP16, and INT8 benchmark (latency, power, and accuracy)
 - [ ] Tracking and counting
