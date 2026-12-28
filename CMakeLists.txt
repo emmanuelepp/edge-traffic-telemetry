@@ -10,7 +10,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-# Uses the installed package if there is one; otherwise downloads and builds it.
+# Use the installed yaml-cpp, or download it
 include(FetchContent)
 set(YAML_CPP_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(yaml-cpp
@@ -19,12 +19,13 @@ FetchContent_Declare(yaml-cpp
   GIT_SHALLOW TRUE
   FIND_PACKAGE_ARGS 0.8)
 FetchContent_MakeAvailable(yaml-cpp)
+find_package(OpenCV REQUIRED COMPONENTS core imgproc videoio)
 
-# Everything that runs without a GPU, so it builds and is tested on any machine.
+# Code that doesn't need a GPU
 add_library(traffic_core
   src/config.cpp)
 target_include_directories(traffic_core PUBLIC include)
-target_link_libraries(traffic_core PUBLIC yaml-cpp::yaml-cpp)
+target_link_libraries(traffic_core PUBLIC yaml-cpp::yaml-cpp ${OpenCV_LIBS})
 target_compile_options(traffic_core PRIVATE -Wall -Wextra -Wpedantic)
 
 add_executable(pipeline apps/pipeline.cpp)

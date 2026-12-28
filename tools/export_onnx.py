@@ -1,18 +1,18 @@
-"""Export the configured YOLO model to a static-shape ONNX file for TensorRT.
+"""Export the YOLO model to ONNX for TensorRT.
 
-Runs on the workstation, from the project root:
+Run it from the project root:
 
     uv run tools/export_onnx.py
 
-The graph is FP32. TensorRT 11 takes precision from the ONNX graph itself (no FP16/INT8
-builder flags, no calibrator), so those variants have to be produced from this file offline.
+The output is FP32. TensorRT 11 reads the precision from the ONNX file, so the FP16 and
+INT8 versions are made from this one.
 """
 
 import argparse
 import os
 from pathlib import Path
 
-# Must be set before importing ultralytics: it would pip-install missing packages.
+# Set before importing ultralytics, or it pip-installs missing packages
 os.environ.setdefault("YOLO_AUTOINSTALL", "false")
 
 import onnx
@@ -25,7 +25,7 @@ OPSET = 17
 
 def export(weights: Path, imgsz: int) -> Path:
     weights.parent.mkdir(parents=True, exist_ok=True)
-    # Simplified below with onnxsim, so ultralytics' own pass (onnxslim) stays off.
+    # simplify=False because onnxsim does it below
     exported = YOLO(str(weights)).export(
         format="onnx", imgsz=imgsz, opset=OPSET, batch=1, dynamic=False, simplify=False, device="cpu"
     )

@@ -7,7 +7,7 @@
 namespace traffic {
 
 struct SourceConfig {
-    std::string uri;  // video file path or rtsp:// URL
+    std::string uri;  // video file or rtsp:// URL
 
     [[nodiscard]] bool is_live() const;
 };
@@ -31,7 +31,7 @@ struct Config {
     OutputConfig output;
 };
 
-// Throws std::runtime_error, naming the file and the key, if anything is missing or invalid.
+// Throws std::runtime_error if a key is missing or invalid
 [[nodiscard]] Config load_config(const std::filesystem::path& path);
 
 }  // namespace traffic
