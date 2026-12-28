@@ -24,7 +24,8 @@ find_package(OpenCV REQUIRED COMPONENTS core imgproc videoio)
 # Code that doesn't need a GPU
 add_library(traffic_core
   src/capture.cpp
-  src/config.cpp)
+  src/config.cpp
+  src/preprocess.cpp)
 target_include_directories(traffic_core PUBLIC include)
 target_link_libraries(traffic_core PUBLIC yaml-cpp::yaml-cpp ${OpenCV_LIBS})
 target_compile_options(traffic_core PRIVATE -Wall -Wextra -Wpedantic)
