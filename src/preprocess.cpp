@@ -1,5 +1,7 @@
 #include "traffic/preprocess.hpp"
 
+#include <opencv2/core/hal/interface.h>
+
 #include <algorithm>
 #include <cmath>
 #include <opencv2/core.hpp>
@@ -27,4 +29,24 @@ Letterbox letterbox(const cv::Mat& image, int size) {
 
     return result;
 }
-}  
+
+std::vector<float> to_tensor(const cv::Mat& image) {
+    cv::Mat pixels;
+
+    image.convertTo(pixels, CV_32FC3, 1.0 / 255.0);
+
+    const std::size_t area = image.total();
+    std::vector<float> tensor(3 * area);
+
+    cv::Mat channels[] = {
+        cv::Mat(image.size(), CV_32F, tensor.data() + 2 * area),
+        cv::Mat(image.size(), CV_32F, tensor.data() + area),
+        cv::Mat(image.size(), CV_32F, tensor.data()),
+    };
+
+    cv::split(pixels, channels);
+
+    return tensor;
+}
+
+}

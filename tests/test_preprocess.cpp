@@ -26,4 +26,20 @@ TEST(Letterbox, RoundsHalvesLikePython) {
     EXPECT_EQ(traffic::letterbox(frame, 640).top, 140);
 }
 
+TEST(ToTensor, SplitsTheColorsInRgbOrder) {
+    const int blue = 255;
+    const int green = 51;
+    const int red = 0;
+    const cv::Mat image(2, 2, CV_8UC3, cv::Scalar(blue, green, red));
+
+    const auto tensor = traffic::to_tensor(image);
+
+    ASSERT_EQ(tensor.size(), 12U);
+    for (int i = 0; i < 4; ++i) {
+        EXPECT_FLOAT_EQ(tensor[i], 0.0F);      // red
+        EXPECT_FLOAT_EQ(tensor[4 + i], 0.2F);  // green
+        EXPECT_FLOAT_EQ(tensor[8 + i], 1.0F);  // blue
+    }
+}
+
 }

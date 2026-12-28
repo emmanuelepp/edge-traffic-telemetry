@@ -1,6 +1,8 @@
 #pragma once
 
 #include <opencv2/core.hpp>
+#include <opencv2/core/mat.hpp>
+#include <vector>
 
 namespace traffic {
 struct Letterbox {
@@ -11,4 +13,5 @@ struct Letterbox {
 };
 
 [[nodiscard]] Letterbox letterbox(const cv::Mat& image, int size);
+[[nodiscard]] std::vector<float> to_tensor(const cv::Mat& image);
 }
