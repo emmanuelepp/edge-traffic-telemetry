@@ -26,9 +26,15 @@ public:
     [[nodiscard]] std::optional<Frame> next();
 
 private:
+    bool open();
+    void reconnect();
+
+    std::string uri_;
+    bool live_;
     cv::VideoCapture source_;
     std::int64_t next_index_ = 0;
     std::chrono::microseconds last_timestamp_{0};
+    std::chrono::microseconds offset_{0};
+    std::chrono::steady_clock::time_point start_;
 };
-
 }  // namespace traffic

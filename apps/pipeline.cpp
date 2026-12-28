@@ -16,13 +16,11 @@ int main(int argc, char** argv) {
                   << "opencv: " << CV_VERSION << '\n';
 
         traffic::Capture capture(config.source.uri);
-        for (int i = 0; i < 100; ++i) {
-            const auto frame = capture.next();
-            if (!frame) {
-                break;
+              while (const auto frame = capture.next()) {
+            if (frame->index % 20 == 0) {
+                std::cout << "frame " << frame->index << "  " << frame->timestamp.count() / 1000
+                          << " ms  " << frame->image.cols << 'x' << frame->image.rows << '\n';
             }
-            std::cout << "frame " << frame->index << "  " << frame->timestamp.count() / 1000
-                      << " ms  " << frame->image.cols << 'x' << frame->image.rows << '\n';
         }
     } catch (const std::exception& error) {
         std::cerr << "error: " << error.what() << '\n';
