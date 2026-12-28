@@ -2,8 +2,10 @@
 
 #include <chrono>
 #include <cstdint>
-
 #include <opencv2/core.hpp>
+#include <opencv2/videoio.hpp>
+#include <optional>
+#include <string>
 
 namespace traffic {
 
@@ -12,6 +14,21 @@ struct Frame {
     cv::Mat image;                           // BGR
     std::chrono::microseconds timestamp{0};  // since the start of the video
     std::int64_t index = 0;
+};
+
+// Reads frames from a video file or an rtsp:// stream
+class Capture {
+public:
+    // Throws std::runtime_error if it can't open the source
+    explicit Capture(const std::string& uri);
+
+    // Empty when the video ends
+    [[nodiscard]] std::optional<Frame> next();
+
+private:
+    cv::VideoCapture source_;
+    std::int64_t next_index_ = 0;
+    std::chrono::microseconds last_timestamp_{0};
 };
 
 }  // namespace traffic
