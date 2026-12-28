@@ -10,14 +10,14 @@ TEST(ReadDetections, KeepsOnlyConfidentVehicles) {
     const int count = 3;
     std::vector<float> output(84 * count, 0.0F);
     const auto add = [&](int i, int class_id, float confidence) {
-        output[0 * count + i] = 320.0F;  
-        output[1 * count + i] = 240.0F;  
-        output[2 * count + i] = 100.0F;  
-        output[3 * count + i] = 50.0F;   
+        output[0 * count + i] = 320.0F;
+        output[1 * count + i] = 240.0F;
+        output[2 * count + i] = 100.0F;
+        output[3 * count + i] = 50.0F;
         output[(4 + class_id) * count + i] = confidence;
     };
-    add(0, 0, 0.9F); 
-    add(1, 2, 0.8F);  
+    add(0, 0, 0.9F);
+    add(1, 2, 0.8F);
     add(2, 2, 0.3F);
 
     traffic::Letterbox letterbox;
@@ -38,6 +38,28 @@ TEST(ReadDetections, KeepsOnlyConfidentVehicles) {
     EXPECT_FLOAT_EQ(detections[0].box.y, 150.0F);
     EXPECT_FLOAT_EQ(detections[0].box.width, 200.0F);
     EXPECT_FLOAT_EQ(detections[0].box.height, 100.0F);
+}
+
+TEST(Nms, KeepsOneBoxPerVehicle) {
+    const std::vector<traffic::Detection> detections = {
+        {{10, 0, 100, 100}, 7, 0.6F},  // same vehicle, seen as a truck
+        {{0, 0, 100, 100}, 2, 0.9F},   // car
+        {{50, 0, 100, 100}, 2, 0.8F},  // another car, partly hidden
+    };
+
+    const auto kept = traffic::nms(detections, 0.7F);
+
+    ASSERT_EQ(kept.size(), 2U);
+    EXPECT_FLOAT_EQ(kept[0].confidence, 0.9F);
+    EXPECT_FLOAT_EQ(kept[1].confidence, 0.8F);
+}
+
+TEST(Clip, CutsTheBoxAtTheEdgeOfTheImage) {
+    std::vector<traffic::Detection> detections = {{{-20, 50, 100, 100}, 2, 0.9F}};
+
+    traffic::clip(detections, {640, 120});
+
+    EXPECT_EQ(detections[0].box, cv::Rect2f(0, 50, 80, 70));
 }
 
 }

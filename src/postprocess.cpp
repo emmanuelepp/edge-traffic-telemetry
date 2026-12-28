@@ -2,8 +2,18 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <functional>
 
 namespace traffic {
+
+namespace {
+
+float iou(const cv::Rect2f& first_box, const cv::Rect2f& second_box) {
+    const float shared_area = (first_box & second_box).area();
+    return shared_area / (first_box.area() + second_box.area() - shared_area);
+}
+
+}
 
 std::vector<Detection> read_detections(std::span<const float> output, const Letterbox& letterbox,
                                        const DetectionConfig& config) {
@@ -39,6 +49,30 @@ std::vector<Detection> read_detections(std::span<const float> output, const Lett
     }
 
     return detections;
+}
+
+std::vector<Detection> nms(std::vector<Detection> detections, float iou_threshold) {
+    std::ranges::stable_sort(detections, std::ranges::greater{}, &Detection::confidence);
+
+    std::vector<Detection> kept;
+    for (const auto& detection : detections) {
+        const bool repeated = std::ranges::any_of(kept, [&](const Detection& other) {
+            return iou(detection.box, other.box) > iou_threshold;
+        });
+        if (!repeated) {
+            kept.push_back(detection);
+        }
+    }
+
+    return kept;
+}
+
+void clip(std::vector<Detection>& detections, cv::Size image) {
+    const cv::Rect2f limits(0.0F, 0.0F, static_cast<float>(image.width),
+                            static_cast<float>(image.height));
+    for (auto& detection : detections) {
+        detection.box &= limits;
+    }
 }
 
 }

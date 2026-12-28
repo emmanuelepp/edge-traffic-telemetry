@@ -1,7 +1,6 @@
 #pragma once
 
 #include <opencv2/core.hpp>
-#include <opencv2/core/types.hpp>
 #include <span>
 #include <vector>
 
@@ -19,4 +18,9 @@ struct Detection {
 [[nodiscard]] std::vector<Detection> read_detections(std::span<const float> output,
                                                      const Letterbox& letterbox,
                                                      const DetectionConfig& config);
+
+[[nodiscard]] std::vector<Detection> nms(std::vector<Detection> detections, float iou_threshold);
+
+void clip(std::vector<Detection>& detections, cv::Size image);
+
 }
