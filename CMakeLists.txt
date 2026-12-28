@@ -19,7 +19,7 @@ FetchContent_Declare(yaml-cpp
   GIT_SHALLOW TRUE
   FIND_PACKAGE_ARGS 0.8)
 FetchContent_MakeAvailable(yaml-cpp)
-find_package(OpenCV REQUIRED COMPONENTS core imgproc videoio)
+find_package(OpenCV REQUIRED COMPONENTS core imgcodecs imgproc videoio)
 
 add_library(traffic_core
   src/capture.cpp
@@ -41,9 +41,11 @@ if(CUDAToolkit_FOUND AND TensorRT-Enterprise_FOUND)
   target_link_libraries(traffic_gpu PUBLIC traffic_core TRT::tensorrt CUDA::cudart)
   target_compile_options(traffic_gpu PRIVATE -Wall -Wextra -Wpedantic)
 
-  add_executable(pipeline apps/pipeline.cpp)
-  target_link_libraries(pipeline PRIVATE traffic_gpu)
-  target_compile_options(pipeline PRIVATE -Wall -Wextra -Wpedantic)
+  foreach(app benchmark evaluate pipeline)
+    add_executable(${app} apps/${app}.cpp)
+    target_link_libraries(${app} PRIVATE traffic_gpu)
+    target_compile_options(${app} PRIVATE -Wall -Wextra -Wpedantic)
+  endforeach()
 else()
   message(STATUS "TensorRT not found, skipping the GPU code")
 endif()
