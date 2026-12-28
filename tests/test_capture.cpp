@@ -6,6 +6,10 @@
 
 namespace {
 
+TEST(Capture, ThrowsIfItCannotOpenTheSource) {
+    EXPECT_THROW(traffic::Capture("does/not/exist.mp4"), std::runtime_error);
+}
+
 TEST(Capture, ReadsEveryFrameInOrder) {
     const std::string path = ::testing::TempDir() + "traffic_capture.avi";
     cv::VideoWriter writer(path, cv::VideoWriter::fourcc('M', 'J', 'P', 'G'), 20, {64, 48});
@@ -27,4 +31,4 @@ TEST(Capture, ReadsEveryFrameInOrder) {
     EXPECT_EQ(count, 20);
 }
 
-}  
+}  // namespace
