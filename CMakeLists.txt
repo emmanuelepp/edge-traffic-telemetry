@@ -21,7 +21,6 @@ FetchContent_Declare(yaml-cpp
 FetchContent_MakeAvailable(yaml-cpp)
 find_package(OpenCV REQUIRED COMPONENTS core imgproc videoio)
 
-# Code that doesn't need a GPU
 add_library(traffic_core
   src/capture.cpp
   src/config.cpp
@@ -30,6 +29,17 @@ add_library(traffic_core
 target_include_directories(traffic_core PUBLIC include)
 target_link_libraries(traffic_core PUBLIC yaml-cpp::yaml-cpp ${OpenCV_LIBS})
 target_compile_options(traffic_core PRIVATE -Wall -Wextra -Wpedantic)
+
+# Code that needs the GPU, only built where TensorRT is installed
+find_package(CUDAToolkit QUIET)
+find_package(TensorRT-Enterprise CONFIG QUIET)
+if(CUDAToolkit_FOUND AND TensorRT-Enterprise_FOUND)
+  message(STATUS "TensorRT ${TensorRT_VERSION} found, building the GPU code")
+  add_library(traffic_gpu INTERFACE)
+  target_link_libraries(traffic_gpu INTERFACE traffic_core TRT::tensorrt CUDA::cudart)
+else()
+  message(STATUS "TensorRT not found, skipping the GPU code")
+endif()
 
 add_executable(pipeline apps/pipeline.cpp)
 target_link_libraries(pipeline PRIVATE traffic_core)
