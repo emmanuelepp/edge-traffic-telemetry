@@ -11,7 +11,8 @@ add_executable(traffic_tests
   test_capture.cpp
   test_config.cpp
   test_preprocess.cpp
-  test_postprocess.cpp)
+  test_postprocess.cpp
+  test_reference.cpp)
 target_link_libraries(traffic_tests PRIVATE traffic_core GTest::gtest_main)
 target_compile_definitions(traffic_tests PRIVATE PROJECT_ROOT="${PROJECT_SOURCE_DIR}")
 gtest_discover_tests(traffic_tests)
