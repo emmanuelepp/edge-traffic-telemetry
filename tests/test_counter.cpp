@@ -149,6 +149,31 @@ TEST_F(CounterTest, DoesNotRepeatAReportedVehicleWhenItsNumbersJoin) {
     EXPECT_TRUE(counter_.finish().empty());
 }
 
+TEST_F(CounterTest, HasNoSpeedWithoutTheRoad) {
+    for (int ms = 0; ms <= 1000; ms += 50) {
+        EXPECT_TRUE(see(ms, {vehicle(1, 150.0F + 0.5F * static_cast<float>(ms))}).empty());
+    }
+    const auto passages = counter_.finish();
+    ASSERT_EQ(passages.size(), 1U);
+    EXPECT_FALSE(passages[0].speed);
+}
+
+TEST_F(CounterTest, MeasuresTheSpeedWhenItCrossesNotWhileItWaits) {
+    traffic::RoadConfig road;
+    road.homography = {40, 0, 0, 0, 40, 0, 0, 0, 1};
+    counter_ = traffic::Counter({0.5F}, 1.5F, road);
+    for (int ms = 0; ms <= 20000; ms += 50) {
+        EXPECT_TRUE(see(ms, {vehicle(1, 110.0F)}).empty());
+    }
+    for (int ms = 20050; ms <= 24000; ms += 50) {
+        const float moved = 0.1F * static_cast<float>(ms - 20000);
+        EXPECT_TRUE(see(ms, {vehicle(1, 110.0F + moved)}).empty());
+    }
+    const auto passages = counter_.finish();
+    ASSERT_EQ(passages.size(), 1U);
+    EXPECT_NEAR(passages[0].speed.value_or(0.0F), 4.0F, 0.04F);
+}
+
 TEST_F(CounterTest, KeepsTheTypeWithOneWrongFrame) {
     EXPECT_EQ(type_after({kCar, kCar, kCar, kTruck, kCar, kCar}), kCar);
 }

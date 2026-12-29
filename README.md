@@ -125,16 +125,44 @@ The type is decided with every frame up to the line. The detector often takes a 
 The pipeline prints each vehicle when it leaves the view, or five seconds after the line if it stops there. The time is when it crossed the line:
 
 ```
-vehicle 1  car  11:31:40
-vehicle 2  car  11:32:07
-vehicle 3  car  11:32:13
+vehicle 1  car  31 mph  11:59:35
+vehicle 2  truck  10 mph  11:59:33
+vehicle 3  car  34 mph  11:59:42
 ```
 
 With a video file, the time is the position in the video. About once a minute it also prints how long a frame takes and how many vehicles it has counted.
 
+The speed needs the `road` section, described in [Measure the road](#measure-the-road). Without it, or when a vehicle is hard to see, the pipeline prints `no speed`.
+
 The camera stamps some frames about 0.2 s late, so the pipeline evens out the times using the frame rate.
 
 If the camera drops, it reconnects and the clock keeps going.
+
+## Measure the road
+
+To turn pixels into meters, the lane dashes work as a ruler. In the United States most are 10 ft long with gaps of 30 ft (3.048 and 9.144 m), but check yours. Write down the pixel where each dash starts and ends in `configs/road.local.yaml`, which Git ignores:
+
+```yaml
+image: [2880, 1616]
+dash: 3.048
+gap: 9.144
+lines:
+  - [[[90, 800], [210, 820]], [[760, 900], [1000, 930]], [[1860, 1000], [2120, 1010]]]
+  - [[null, [40, 860]], [[590, 960], [850, 1000]], [[1860, 1090], [2160, 1100]]]
+```
+
+- Start with the line farthest from the camera, and list its dashes in the direction of traffic.
+- Every line starts with the dash of the same column. Use `null` for an end outside the image.
+
+Then run this on the workstation and paste the result into `configs/config.local.yaml`:
+
+```bash
+uv run tools/calibrate_road.py
+```
+
+It finds the curve of the lens and the position of the camera, and corrects for the sides of the vehicle that the camera sees at an angle. Repeat it if the camera moves.
+
+The speed is an average over the last three seconds before the line. On ten vehicles of a known model, the length measured this way was 4% short on average. The speed has not been checked yet with a car of known speed.
 
 ## Export the model
 

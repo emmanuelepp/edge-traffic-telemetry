@@ -1,4 +1,5 @@
 #include <chrono>
+#include <cmath>
 #include <cstdlib>
 #include <ctime>
 #include <exception>
@@ -17,6 +18,7 @@
 namespace {
 
 constexpr int kFramesPerStatus = 1200;
+constexpr float kMilesPerHour = 2.23694F;
 
 std::string format_time(std::time_t seconds, bool is_live) {
     std::tm parts{};
@@ -33,7 +35,13 @@ void print(const std::vector<traffic::Passage>& passages, std::chrono::microseco
     for (const auto& passage : passages) {
         const auto seconds = std::chrono::system_clock::to_time_t(start + passage.time);
         std::cout << "vehicle " << passage.number << "  " << traffic::vehicle_type(passage.class_id)
-                  << "  " << format_time(seconds, is_live) << std::endl;
+                  << "  ";
+        if (passage.speed) {
+            std::cout << std::lround(*passage.speed * kMilesPerHour) << " mph";
+        } else {
+            std::cout << "no speed";
+        }
+        std::cout << "  " << format_time(seconds, is_live) << std::endl;
     }
 }
 
@@ -55,7 +63,7 @@ int main(int argc, char** argv) {
 
         traffic::Detector detector(config.detection);
         traffic::Tracker tracker(config.tracking);
-        traffic::Counter counter(config.counting, config.tracking.max_lost_seconds);
+        traffic::Counter counter(config.counting, config.tracking.max_lost_seconds, config.road);
         traffic::Capture capture(config.source.uri);
         while (const auto frame = capture.next()) {
             const auto start = std::chrono::steady_clock::now();

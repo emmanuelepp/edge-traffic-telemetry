@@ -28,6 +28,7 @@ add_library(traffic_core
   src/frame_clock.cpp
   src/preprocess.cpp
   src/postprocess.cpp
+  src/road.cpp
   src/tracker.cpp)
 target_include_directories(traffic_core PUBLIC include)
 target_link_libraries(traffic_core PUBLIC yaml-cpp::yaml-cpp ${OpenCV_LIBS})

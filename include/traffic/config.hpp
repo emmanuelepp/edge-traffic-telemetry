@@ -1,7 +1,9 @@
 #pragma once
 
+#include <array>
 #include <filesystem>
 #include <opencv2/core.hpp>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -33,6 +35,13 @@ struct CountingConfig {
     float line = 0.5F;
 };
 
+struct RoadConfig {
+    double focal = 1.0;
+    cv::Point2f center{0.5F, 0.5F};
+    std::array<double, 2> distortion{};
+    cv::Matx33d homography = cv::Matx33d::eye();
+};
+
 struct OutputConfig {
     bool save_frames = false;
     std::string frames_dir;
@@ -44,6 +53,7 @@ struct Config {
     DetectionConfig detection;
     TrackingConfig tracking;
     CountingConfig counting;
+    std::optional<RoadConfig> road;
     OutputConfig output;
 };
 

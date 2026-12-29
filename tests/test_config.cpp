@@ -80,6 +80,25 @@ TEST_F(ConfigTest, NamesTheMissingKey) {
               std::string::npos);
 }
 
+TEST_F(ConfigTest, ReadsTheRoad) {
+    EXPECT_FALSE(load(kValid).road);
+
+    const std::string road =
+        "road: {focal: 0.68, center: [0.5, 0.45], distortion: [-0.37, 0.1], "
+        "homography: [1, 2, 3, 4, 5, 6, 7, 8, 9]}\n";
+    const auto config = load(kValid + road);
+
+    ASSERT_TRUE(config.road);
+    EXPECT_DOUBLE_EQ(config.road->focal, 0.68);
+    EXPECT_FLOAT_EQ(config.road->center.y, 0.45F);
+    EXPECT_DOUBLE_EQ(config.road->distortion[0], -0.37);
+    EXPECT_DOUBLE_EQ(config.road->homography(1, 2), 6.0);
+    EXPECT_NE(error_for(kValid + replaced(road, ", 9]", "]")).find("road.homography"),
+              std::string::npos);
+    EXPECT_NE(error_for(kValid + replaced(road, "0.68", "0")).find("road.focal"),
+              std::string::npos);
+}
+
 TEST_F(ConfigTest, RejectsInvalidValues) {
     EXPECT_NE(error_for(replaced(kValid, "640", "big")).find("detection.imgsz"), std::string::npos);
     EXPECT_NE(error_for(replaced(kValid, "640", "650")).find("multiple of 32"), std::string::npos);

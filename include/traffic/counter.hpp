@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "traffic/config.hpp"
+#include "traffic/road.hpp"
 #include "traffic/tracker.hpp"
 
 namespace traffic {
@@ -15,11 +16,13 @@ struct Passage {
     int number = 0;
     int class_id = 0;
     std::chrono::microseconds time{0};
+    std::optional<float> speed;
 };
 
 class Counter {
 public:
-    Counter(const CountingConfig& config, float max_lost_seconds);
+    Counter(const CountingConfig& config, float max_lost_seconds,
+            const std::optional<RoadConfig>& road = std::nullopt);
 
     [[nodiscard]] std::vector<Passage> update(const std::vector<Track>& tracks, cv::Size image,
                                               std::chrono::microseconds time);
@@ -29,6 +32,7 @@ public:
 private:
     struct Vehicle {
         std::map<int, float> votes;
+        std::vector<Place> places;
         bool before_line = false;
         std::optional<std::chrono::microseconds> crossed_at;
         bool reported = false;
@@ -37,12 +41,13 @@ private:
 
     [[nodiscard]] static bool crossed_apart(const Vehicle& first, const Vehicle& second);
 
-    void follow(const Track& track, float line);
+    void follow(const Track& track, cv::Size image);
     void join(Vehicle& vehicle, const std::vector<int>& joined_ids);
     [[nodiscard]] std::vector<Passage> report(std::chrono::microseconds time);
 
     CountingConfig config_;
     std::chrono::microseconds max_lost_;
+    std::optional<Road> road_;
     std::map<int, Vehicle> vehicles_;
     int total_ = 0;
 };

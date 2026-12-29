@@ -2,6 +2,7 @@
 
 #include <yaml-cpp/yaml.h>
 
+#include <algorithm>
 #include <stdexcept>
 
 namespace traffic {
@@ -42,6 +43,28 @@ std::vector<cv::Point2f> read_zone(const YAML::Node& root) {
     return zone;
 }
 
+std::vector<double> read_numbers(const YAML::Node& root, const std::string& key,
+                                 std::size_t count) {
+    const auto numbers = require<std::vector<double>>(root, "road", key);
+    check(numbers.size() == count,
+          "'road." + key + "' needs " + std::to_string(count) + " numbers");
+    return numbers;
+}
+
+std::optional<RoadConfig> read_road(const YAML::Node& root) {
+    if (!root["road"]) {
+        return std::nullopt;
+    }
+    RoadConfig road;
+    road.focal = require<double>(root, "road", "focal");
+    check(road.focal > 0.0, "'road.focal' must be positive");
+    const auto center = read_numbers(root, "center", 2);
+    road.center = cv::Point2f(static_cast<float>(center[0]), static_cast<float>(center[1]));
+    std::ranges::copy(read_numbers(root, "distortion", 2), road.distortion.begin());
+    std::ranges::copy(read_numbers(root, "homography", 9), road.homography.val);
+    return road;
+}
+
 Config parse(const YAML::Node& root) {
     check(root.IsMap(), "expected a YAML map at the top level");
 
@@ -77,6 +100,8 @@ Config parse(const YAML::Node& root) {
     config.counting.line = require<float>(root, "counting", "line");
     check(config.counting.line > 0.0F && config.counting.line < 1.0F,
           "'counting.line' must be between 0 and 1");
+
+    config.road = read_road(root);
 
     auto& output = config.output;
     output.save_frames = require<bool>(root, "output", "save_frames");
