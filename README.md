@@ -6,26 +6,9 @@ A fixed camera watches a street and the Jetson processes the video on the device
 
 ## Architecture
 
-![Architecture: an IP camera streams to the Jetson, which detects, tracks, and measures each vehicle, then sends one record per vehicle to a Raspberry Pi over MQTT](docs/architecture.png)
+![Architecture: an IP camera streams to the Jetson, which detects, tracks, and measures each vehicle, then sends one record per vehicle over MQTT to a Raspberry Pi, which stores it and shows it on a dashboard](docs/architecture.png)
 
 The editable source is [docs/architecture.drawio](docs/architecture.drawio).
-
-## Status
-
-Work in progress.
-
-- [x] Configuration loading and validation
-- [x] YOLO export to ONNX
-- [x] Capture from a video file or RTSP camera, with automatic reconnection
-- [x] Letterbox and NMS
-- [x] Vehicle detection and type with TensorRT
-- [x] FP32, FP16, and INT8 benchmark (latency, power, and accuracy)
-- [x] Tracking and counting
-- [x] Speed estimation via homography
-- [x] Color classification
-- [x] Telemetry over MQTT, with a database and a dashboard on a Raspberry Pi
-- [ ] Check the count against a video counted by hand
-- [ ] Check the speed with a car at a known speed
 
 ## Benchmark
 
