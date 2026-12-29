@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstddef>
 #include <iterator>
+#include <utility>
 
 namespace traffic {
 
@@ -183,7 +184,7 @@ void Tracker::start(const Detection& detection) {
     const auto [x_noise, y_noise] =
         noise(detection.box, detection.confidence, detection.box.size());
     vehicles_.push_back(
-        {{next_id_++, detection.box, detection.class_id, detection.confidence, time_, time_},
+        {{next_id_++, detection.box, detection.class_id, detection.confidence, time_, time_, {}},
          Motion(x, x_noise, kMaxSpeed, kAcceleration),
          Motion(y, y_noise, kMaxVerticalSpeed, kVerticalAcceleration),
          detection.box.size()});
@@ -199,11 +200,16 @@ void Tracker::merge_duplicates() {
             const bool newer_is_better = newer->track.last_seen > older->track.last_seen ||
                                          (newer->track.last_seen == older->track.last_seen &&
                                           newer->track.box.area() > older->track.box.area());
+            auto joined_ids = older->track.joined_ids;
+            joined_ids.push_back(newer->track.id);
+            joined_ids.insert(joined_ids.end(), newer->track.joined_ids.begin(),
+                              newer->track.joined_ids.end());
             if (newer_is_better) {
                 newer->track.id = older->track.id;
                 newer->track.first_seen = older->track.first_seen;
                 *older = *newer;
             }
+            older->track.joined_ids = std::move(joined_ids);
             newer = vehicles_.erase(newer);
         }
     }

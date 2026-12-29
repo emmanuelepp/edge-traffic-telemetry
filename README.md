@@ -113,13 +113,24 @@ Each vehicle keeps the same number while it crosses the view. The `tracking` sec
 - `max_distance`: how far from its expected position a vehicle can appear, in standard deviations.
 - `max_lost_seconds`: how long to remember a vehicle that is out of sight, for example behind a sign.
 
-For now the pipeline prints one frame in every 20, with the number, type, and confidence of each vehicle:
+`counting.line` is a vertical line, as a fraction of the image width. Each vehicle counts once, when its center crosses the line from left to right. Put it where vehicles are easy to see:
+
+```yaml
+counting:
+  line: 0.72
+```
+
+The type is decided with every frame up to the line. The detector often takes a pickup for a car but almost never the opposite, so 30% of the votes are enough for a truck, a bus, or a motorcycle. Pickups and cargo vans count as trucks.
+
+The pipeline prints each vehicle when it leaves the view, with the time it crossed the line:
 
 ```
-frame 160  7975 ms  detected in 30.32 ms   #1 car 0.83
-frame 180  8971 ms  detected in 29.92 ms   #1 car 0.85
-frame 200  9971 ms  detected in 43.19 ms   #2 car 0.88
+vehicle 1  car  11:31:40
+vehicle 2  car  11:32:07
+vehicle 3  car  11:32:13
 ```
+
+With a video file, the time is the position in the video. About once a minute it also prints how long a frame takes and how many vehicles it has counted.
 
 The camera stamps some frames about 0.2 s late, so the pipeline evens out the times using the frame rate.
 

@@ -10,6 +10,7 @@ include(GoogleTest)
 add_executable(traffic_tests
   test_capture.cpp
   test_config.cpp
+  test_counter.cpp
   test_frame_clock.cpp
   test_preprocess.cpp
   test_postprocess.cpp

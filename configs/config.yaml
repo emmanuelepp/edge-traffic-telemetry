@@ -15,6 +15,8 @@ tracking:
   max_distance: 3.0
   max_lost_seconds: 1.5
 
+counting:
+  line: 0.5
 
 output:
   save_frames: true

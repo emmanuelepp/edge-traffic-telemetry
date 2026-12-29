@@ -1,0 +1,131 @@
+#include <gtest/gtest.h>
+
+#include <chrono>
+#include <opencv2/core.hpp>
+#include <vector>
+
+#include "traffic/counter.hpp"
+
+namespace {
+
+using std::chrono::milliseconds;
+
+constexpr int kCar = 2;
+constexpr int kBus = 5;
+constexpr int kTruck = 7;
+
+class CounterTest : public ::testing::Test {
+protected:
+    static traffic::Track vehicle(int id, float center, int class_id = kCar) {
+        traffic::Track track;
+        track.id = id;
+        track.box = {center - 100.0F, 500.0F, 200.0F, 100.0F};
+        track.class_id = class_id;
+        track.confidence = 0.8F;
+        return track;
+    }
+
+    std::vector<traffic::Passage> see(int ms, std::vector<traffic::Track> tracks) {
+        for (auto& track : tracks) {
+            track.last_seen = milliseconds(ms);
+        }
+        return counter_.update(tracks, {1000, 600}, milliseconds(ms));
+    }
+
+    int type_after(const std::vector<int>& classes) {
+        int ms = 0;
+        for (const int class_id : classes) {
+            EXPECT_TRUE(see(ms += 50, {vehicle(1, 300.0F, class_id)}).empty());
+        }
+        EXPECT_TRUE(see(ms + 50, {vehicle(1, 600.0F, classes.back())}).empty());
+        const auto passages = counter_.finish();
+        return passages.size() == 1 ? passages[0].class_id : -1;
+    }
+
+    traffic::Counter counter_{{0.5F}, 1.5F};
+};
+
+TEST_F(CounterTest, CountsAVehicleWhenItLeavesWithTheTimeItCrossed) {
+    EXPECT_TRUE(see(0, {vehicle(1, 400.0F)}).empty());
+    EXPECT_TRUE(see(50, {vehicle(1, 510.0F)}).empty());
+    EXPECT_TRUE(see(100, {vehicle(1, 600.0F)}).empty());
+    EXPECT_TRUE(see(1600, {}).empty());
+
+    const auto passages = see(1650, {});
+
+    ASSERT_EQ(passages.size(), 1U);
+    EXPECT_EQ(passages[0].number, 1);
+    EXPECT_EQ(passages[0].class_id, kCar);
+    EXPECT_EQ(passages[0].time, milliseconds(50));
+    EXPECT_TRUE(see(1700, {}).empty());
+    EXPECT_TRUE(counter_.finish().empty());
+    EXPECT_EQ(counter_.total(), 1);
+}
+
+TEST_F(CounterTest, CountsAVehicleOnceIfItMovesBackOverTheLine) {
+    for (int ms = 0; ms < 500; ms += 50) {
+        EXPECT_TRUE(see(ms, {vehicle(1, ms % 100 == 0 ? 490.0F : 510.0F)}).empty());
+    }
+    EXPECT_EQ(counter_.finish().size(), 1U);
+}
+
+TEST_F(CounterTest, CountsEachVehicle) {
+    EXPECT_TRUE(see(0, {vehicle(1, 400.0F), vehicle(2, 300.0F)}).empty());
+    EXPECT_TRUE(see(50, {vehicle(1, 600.0F), vehicle(2, 450.0F)}).empty());
+    EXPECT_TRUE(see(100, {vehicle(1, 800.0F), vehicle(2, 600.0F)}).empty());
+
+    const auto passages = counter_.finish();
+
+    ASSERT_EQ(passages.size(), 2U);
+    EXPECT_EQ(passages[0].time, milliseconds(50));
+    EXPECT_EQ(passages[1].time, milliseconds(100));
+    EXPECT_EQ(passages[1].number, 2);
+}
+
+TEST_F(CounterTest, IgnoresVehiclesThatNeverCross) {
+    EXPECT_TRUE(see(0, {vehicle(1, 600.0F), vehicle(2, 200.0F)}).empty());
+    EXPECT_TRUE(see(50, {vehicle(1, 800.0F), vehicle(2, 400.0F)}).empty());
+    EXPECT_TRUE(counter_.finish().empty());
+    EXPECT_EQ(counter_.total(), 0);
+}
+
+TEST_F(CounterTest, CountsAVehicleHiddenWhileItCrosses) {
+    EXPECT_TRUE(see(0, {vehicle(1, 300.0F)}).empty());
+    EXPECT_TRUE(see(500, {}).empty());
+    EXPECT_TRUE(see(1000, {vehicle(1, 800.0F)}).empty());
+    EXPECT_EQ(counter_.finish().size(), 1U);
+}
+
+TEST_F(CounterTest, CountsTwoNumbersOfTheSameVehicleOnce) {
+    EXPECT_TRUE(see(0, {vehicle(1, 450.0F), vehicle(2, 470.0F)}).empty());
+    EXPECT_TRUE(see(50, {vehicle(1, 490.0F), vehicle(2, 510.0F)}).empty());
+    EXPECT_TRUE(see(100, {vehicle(1, 540.0F), vehicle(2, 550.0F)}).empty());
+    auto joined = vehicle(1, 600.0F);
+    joined.joined_ids = {2};
+
+    EXPECT_TRUE(see(150, {joined}).empty());
+
+    EXPECT_EQ(counter_.finish().size(), 1U);
+}
+
+TEST_F(CounterTest, CountsBothIfTheyCrossedAtDifferentTimes) {
+    EXPECT_TRUE(see(0, {vehicle(1, 450.0F), vehicle(2, 200.0F)}).empty());
+    EXPECT_TRUE(see(50, {vehicle(1, 550.0F), vehicle(2, 250.0F)}).empty());
+    EXPECT_TRUE(see(1050, {vehicle(2, 550.0F)}).empty());
+    auto joined = vehicle(1, 600.0F);
+    joined.joined_ids = {2};
+
+    EXPECT_TRUE(see(1100, {joined}).empty());
+
+    EXPECT_EQ(counter_.finish().size(), 2U);
+}
+
+TEST_F(CounterTest, KeepsTheTypeWithOneWrongFrame) {
+    EXPECT_EQ(type_after({kCar, kCar, kCar, kTruck, kCar, kCar}), kCar);
+}
+
+TEST_F(CounterTest, TakesATruckOftenSeenAsACar) {
+    EXPECT_EQ(type_after({kCar, kTruck, kCar, kBus, kTruck, kCar}), kTruck);
+}
+
+}

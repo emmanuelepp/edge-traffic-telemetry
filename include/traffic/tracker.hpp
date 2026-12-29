@@ -16,6 +16,7 @@ struct Track {
     float confidence = 0.0F;
     std::chrono::microseconds first_seen{0};
     std::chrono::microseconds last_seen{0};
+    std::vector<int> joined_ids;
 };
 
 class Motion {

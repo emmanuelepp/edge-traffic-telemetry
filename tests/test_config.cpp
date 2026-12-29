@@ -14,6 +14,7 @@ source: {uri: "clip.mp4"}
 detection: {model: "models/yolov8n.pt", engine: "models/yolov8n.engine",
             imgsz: 640, confidence_threshold: 0.1, iou_threshold: 0.7, classes: [2, 3, 5, 7]}
 tracking: {start_confidence: 0.5, max_distance: 3.0, max_lost_seconds: 1.5}
+counting: {line: 0.72}
 output: {save_frames: true, frames_dir: "output/frames", frame_interval: 30}
 )";
 
@@ -63,6 +64,7 @@ TEST_F(ConfigTest, ReadsEveryField) {
     EXPECT_FLOAT_EQ(config.tracking.start_confidence, 0.5F);
     EXPECT_FLOAT_EQ(config.tracking.max_distance, 3.0F);
     EXPECT_FLOAT_EQ(config.tracking.max_lost_seconds, 1.5F);
+    EXPECT_FLOAT_EQ(config.counting.line, 0.72F);
     EXPECT_TRUE(config.output.save_frames);
     EXPECT_EQ(config.output.frames_dir, "output/frames");
     EXPECT_EQ(config.output.frame_interval, 30);
@@ -87,6 +89,7 @@ TEST_F(ConfigTest, RejectsInvalidValues) {
     EXPECT_NE(error_for(replaced(kValid, "3.0", "0")).find("max_distance"), std::string::npos);
     EXPECT_NE(error_for(replaced(kValid, "1.5", "0")).find("max_lost_seconds"), std::string::npos);
     EXPECT_NE(error_for(replaced(kValid, "0.7", "1.7")).find("iou_threshold"), std::string::npos);
+    EXPECT_NE(error_for(replaced(kValid, "0.72", "1.72")).find("counting.line"), std::string::npos);
 }
 
 TEST_F(ConfigTest, ReadsTheZone) {

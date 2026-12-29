@@ -150,6 +150,7 @@ TEST_F(TrackerTest, JoinsTwoNumbersThatFollowTheSameVehicle) {
     ASSERT_EQ(tracks.size(), 1U);
     EXPECT_EQ(tracks[0].id, 1);
     EXPECT_EQ(tracks[0].first_seen, milliseconds(0));
+    EXPECT_EQ(tracks[0].joined_ids, std::vector<int>{2});
 }
 
 TEST_F(TrackerTest, KeepsTheNumbersWhenOneVehiclePassesAnother) {

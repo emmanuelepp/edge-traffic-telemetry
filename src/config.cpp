@@ -74,6 +74,10 @@ Config parse(const YAML::Node& root) {
     check(tracking.max_distance > 0.0F, "'tracking.max_distance' must be positive");
     check(tracking.max_lost_seconds > 0.0F, "'tracking.max_lost_seconds' must be positive");
 
+    config.counting.line = require<float>(root, "counting", "line");
+    check(config.counting.line > 0.0F && config.counting.line < 1.0F,
+          "'counting.line' must be between 0 and 1");
+
     auto& output = config.output;
     output.save_frames = require<bool>(root, "output", "save_frames");
     output.frames_dir = require<std::string>(root, "output", "frames_dir");

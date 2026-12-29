@@ -29,6 +29,10 @@ struct TrackingConfig {
     float max_lost_seconds = 1.5F;
 };
 
+struct CountingConfig {
+    float line = 0.5F;
+};
+
 struct OutputConfig {
     bool save_frames = false;
     std::string frames_dir;
@@ -39,6 +43,7 @@ struct Config {
     SourceConfig source;
     DetectionConfig detection;
     TrackingConfig tracking;
+    CountingConfig counting;
     OutputConfig output;
 };
 
