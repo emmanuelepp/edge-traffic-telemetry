@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <opencv2/core.hpp>
 #include <string>
 #include <vector>
 
@@ -19,6 +20,7 @@ struct DetectionConfig {
     float confidence_threshold = 0.5F;
     float iou_threshold = 0.7F;
     std::vector<int> classes;  // COCO class ids
+    std::vector<cv::Point2f> zone;
 };
 
 struct OutputConfig {

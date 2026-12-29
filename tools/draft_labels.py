@@ -11,19 +11,22 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+import yaml
 from ultralytics import YOLO
 
 CATEGORIES = {2: "car", 3: "motorcycle", 5: "bus", 7: "truck"}
-ROAD = ((0.0, 0.42), (0.35, 0.51), (0.7, 0.55), (1.0, 0.55), (1.0, 0.8), (0.4, 0.8), (0.0, 0.64))
+WHOLE_IMAGE = [[0, 0], [1, 0], [1, 1], [0, 1]]
 
 
-def is_on_road(box: list[float], width: int, height: int) -> bool:
+def is_on_road(box: list[float], zone: list[list[float]], width: int, height: int) -> bool:
     x, y, box_width, box_height = box
-    road = np.array([(px * width, py * height) for px, py in ROAD], dtype=np.float32)
+    road = np.array([(px * width, py * height) for px, py in zone], dtype=np.float32)
     return cv2.pointPolygonTest(road, (x + box_width / 2, y + box_height), False) >= 0
 
 
-def find_vehicles(model: YOLO, path: Path, confidence: float) -> tuple[tuple[int, int], list[dict]]:
+def find_vehicles(
+    model: YOLO, path: Path, confidence: float, zone: list[list[float]]
+) -> tuple[tuple[int, int], list[dict]]:
     result = model.predict(
         str(path),
         imgsz=1280,
@@ -37,7 +40,7 @@ def find_vehicles(model: YOLO, path: Path, confidence: float) -> tuple[tuple[int
     vehicles = []
     for (x1, y1, x2, y2), class_id in zip(result.boxes.xyxy.tolist(), result.boxes.cls.tolist()):
         box = [round(value, 1) for value in (x1, y1, x2 - x1, y2 - y1)]
-        if is_on_road(box, width, height):
+        if is_on_road(box, zone, width, height):
             vehicles.append({"class_id": int(class_id), "box": box})
     return (width, height), vehicles
 
@@ -50,6 +53,7 @@ def pick_evenly(items: list, count: int) -> list:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--config", default="configs/config.local.yaml")
     parser.add_argument("--images", type=Path, default=Path("datasets/street/frames"))
     parser.add_argument("--output", type=Path, default=Path("datasets/street/labels.json"))
     parser.add_argument("--model", default="models/yolov8x.pt")
@@ -60,10 +64,11 @@ def main() -> None:
     if args.output.exists():
         parser.error(f"{args.output} already exists, move it first to keep your corrections")
 
+    zone = yaml.safe_load(Path(args.config).read_text())["detection"].get("zone") or WHOLE_IMAGE
     model = YOLO(args.model)
     frames = []
     for path in sorted(args.images.glob("*.jpg")):
-        size, vehicles = find_vehicles(model, path, args.confidence)
+        size, vehicles = find_vehicles(model, path, args.confidence, zone)
         frames.append({"path": path, "size": size, "vehicles": vehicles})
 
     busy = pick_evenly([frame for frame in frames if frame["vehicles"]], args.count)
@@ -90,7 +95,7 @@ def main() -> None:
 
     categories = [{"id": class_id, "name": name} for class_id, name in CATEGORIES.items()]
     labels = {
-        "road": ROAD,
+        "road": zone,
         "images": images,
         "annotations": annotations,
         "categories": categories,

@@ -43,6 +43,10 @@ protected:
         return text.replace(text.find(from), from.size(), to);
     }
 
+    static std::string with_zone(const std::string& zone) {
+        return replaced(kValid, "[2, 3, 5, 7]", "[2, 3, 5, 7], zone: " + zone);
+    }
+
     std::filesystem::path path_;
 };
 
@@ -75,6 +79,24 @@ TEST_F(ConfigTest, RejectsInvalidValues) {
     EXPECT_NE(error_for(replaced(kValid, "640", "650")).find("multiple of 32"), std::string::npos);
     EXPECT_NE(error_for(replaced(kValid, "0.5", "1.5")).find("between 0 and 1"), std::string::npos);
     EXPECT_NE(error_for(replaced(kValid, "0.7", "1.7")).find("iou_threshold"), std::string::npos);
+}
+
+TEST_F(ConfigTest, ReadsTheZone) {
+    EXPECT_TRUE(load(kValid).detection.zone.empty());
+
+    const auto zone = load(with_zone("[[0, 0.4], [1, 0.5], [0.5, 0.9]]")).detection.zone;
+
+    ASSERT_EQ(zone.size(), 3U);
+    EXPECT_EQ(zone[1], cv::Point2f(1.0F, 0.5F));
+}
+
+TEST_F(ConfigTest, RejectsAnInvalidZone) {
+    EXPECT_NE(error_for(with_zone("[[0, 0.4], [1, 0.5]]")).find("at least 3"), std::string::npos);
+    EXPECT_NE(error_for(with_zone("[[0, 400], [1, 0.5], [0.5, 0.9]]")).find("between 0 and 1"),
+              std::string::npos);
+    EXPECT_NE(error_for(with_zone("[[0], [1, 0.5], [0.5, 0.9]]")).find("[x, y]"),
+              std::string::npos);
+    EXPECT_NE(error_for(with_zone("road")).find("detection.zone"), std::string::npos);
 }
 
 TEST_F(ConfigTest, ReportsMissingFile) {

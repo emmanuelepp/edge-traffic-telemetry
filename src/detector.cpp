@@ -12,6 +12,7 @@ std::vector<Detection> Detector::detect(const cv::Mat& image) {
 
     auto detections = nms(read_detections(output, square, config_), config_.iou_threshold);
     clip(detections, image.size());
+    keep_in_zone(detections, config_.zone, image.size());
     return detections;
 }
 

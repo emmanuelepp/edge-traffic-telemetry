@@ -24,6 +24,9 @@ struct Detection {
 
 void clip(std::vector<Detection>& detections, cv::Size image);
 
+void keep_in_zone(std::vector<Detection>& detections, const std::vector<cv::Point2f>& zone,
+                  cv::Size image);
+
 [[nodiscard]] std::string_view vehicle_type(int class_id);
 
 }

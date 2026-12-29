@@ -8,6 +8,7 @@ detection:
   confidence_threshold: 0.5
   iou_threshold: 0.7
   classes: [2,3,5,7]
+  zone: []
 
 
 output:

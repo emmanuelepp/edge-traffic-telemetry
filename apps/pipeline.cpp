@@ -3,6 +3,7 @@
 #include <exception>
 #include <iomanip>
 #include <iostream>
+#include <string>
 
 #include "traffic/capture.hpp"
 #include "traffic/config.hpp"
@@ -15,6 +16,11 @@ int main(int argc, char** argv) {
 
         std::cout << "source: " << (config.source.is_live() ? "live stream" : "video file") << '\n'
                   << "engine: " << config.detection.engine << '\n'
+                  << "zone: "
+                  << (config.detection.zone.empty()
+                          ? "whole image"
+                          : std::to_string(config.detection.zone.size()) + " corners")
+                  << '\n'
                   << std::fixed << std::setprecision(2);
 
         traffic::Detector detector(config.detection);

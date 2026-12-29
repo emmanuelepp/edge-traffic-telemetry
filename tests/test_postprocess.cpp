@@ -62,6 +62,31 @@ TEST(Clip, CutsTheBoxAtTheEdgeOfTheImage) {
     EXPECT_EQ(detections[0].box, cv::Rect2f(0, 50, 80, 70));
 }
 
+TEST(KeepInZone, KeepsTheVehiclesWithTheirWheelsOnTheRoad) {
+    const std::vector<cv::Point2f> road = {{0.0F, 0.5F}, {1.0F, 0.5F}, {1.0F, 0.8F}, {0.0F, 0.8F}};
+    const std::vector<traffic::Detection> detections = {
+        {{100, 300, 200, 300}, 2, 0.9F},
+        {{100, 300, 200, 100}, 2, 0.8F},
+        {{100, 700, 200, 150}, 2, 0.7F},
+        {{900, 600, 100, 100}, 7, 0.6F},
+    };
+
+    auto on_road = detections;
+    traffic::keep_in_zone(on_road, road, {1000, 1000});
+
+    ASSERT_EQ(on_road.size(), 2U);
+    EXPECT_FLOAT_EQ(on_road[0].confidence, 0.9F);
+    EXPECT_FLOAT_EQ(on_road[1].confidence, 0.6F);
+}
+
+TEST(KeepInZone, KeepsEverythingWithoutAZone) {
+    std::vector<traffic::Detection> detections = {{{0, 0, 10, 10}, 2, 0.9F}};
+
+    traffic::keep_in_zone(detections, {}, {1000, 1000});
+
+    EXPECT_EQ(detections.size(), 1U);
+}
+
 TEST(VehicleType, NamesTheClassesInTheConfig) {
     EXPECT_EQ(traffic::vehicle_type(2), "car");
     EXPECT_EQ(traffic::vehicle_type(3), "motorcycle");

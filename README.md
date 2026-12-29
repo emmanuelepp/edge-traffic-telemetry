@@ -101,6 +101,12 @@ cp configs/config.yaml configs/config.local.yaml
 
 Camera URLs carry a password, so keep them in `configs/config.local.yaml`, which Git ignores.
 
+`detection.zone` is the part of the image to watch, as a list of `[x, y]` corners between 0 and 1. A vehicle counts if the bottom of its box is inside. Leave it empty to use the whole image:
+
+```yaml
+  zone: [[0.0, 0.4], [1.0, 0.5], [1.0, 0.8], [0.0, 0.7]]
+```
+
 For now the pipeline looks for vehicles in every frame and prints one in every 20, with the type and confidence of each vehicle:
 
 ```
@@ -159,7 +165,7 @@ uv run tools/draft_labels.py
 uv run tools/review_labels.py
 ```
 
-`ROAD` in `tools/draft_labels.py` is the part of the image to label, so set it for your camera first. Then copy `datasets/street/frames` to the Jetson and run there:
+Only the vehicles inside `detection.zone` are labeled. Then copy `datasets/street/frames` to the Jetson and run there:
 
 ```bash
 mkdir -p output/street

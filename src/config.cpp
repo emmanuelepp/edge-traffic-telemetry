@@ -27,6 +27,21 @@ void check(bool ok, const std::string& message) {
     }
 }
 
+std::vector<cv::Point2f> read_zone(const YAML::Node& root) {
+    if (!root["detection"]["zone"]) {
+        return {};
+    }
+    std::vector<cv::Point2f> zone;
+    for (const auto& corner : require<std::vector<std::vector<float>>>(root, "detection", "zone")) {
+        check(corner.size() == 2, "each corner of 'detection.zone' must be [x, y]");
+        check(corner[0] >= 0.0F && corner[0] <= 1.0F && corner[1] >= 0.0F && corner[1] <= 1.0F,
+              "the corners of 'detection.zone' must be between 0 and 1");
+        zone.emplace_back(corner[0], corner[1]);
+    }
+    check(zone.empty() || zone.size() >= 3, "'detection.zone' needs at least 3 corners");
+    return zone;
+}
+
 Config parse(const YAML::Node& root) {
     check(root.IsMap(), "expected a YAML map at the top level");
 
@@ -41,6 +56,7 @@ Config parse(const YAML::Node& root) {
     detection.confidence_threshold = require<float>(root, "detection", "confidence_threshold");
     detection.iou_threshold = require<float>(root, "detection", "iou_threshold");
     detection.classes = require<std::vector<int>>(root, "detection", "classes");
+    detection.zone = read_zone(root);
     check(detection.imgsz > 0 && detection.imgsz % 32 == 0,
           "'detection.imgsz' must be a positive multiple of 32");
     check(detection.confidence_threshold >= 0.0F && detection.confidence_threshold <= 1.0F,

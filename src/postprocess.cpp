@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <functional>
+#include <opencv2/imgproc.hpp>
 
 namespace traffic {
 
@@ -73,6 +74,24 @@ void clip(std::vector<Detection>& detections, cv::Size image) {
     for (auto& detection : detections) {
         detection.box &= limits;
     }
+}
+
+void keep_in_zone(std::vector<Detection>& detections, const std::vector<cv::Point2f>& zone,
+                  cv::Size image) {
+    if (zone.empty()) {
+        return;
+    }
+    std::vector<cv::Point2f> corners;
+    corners.reserve(zone.size());
+    for (const auto& corner : zone) {
+        corners.emplace_back(corner.x * static_cast<float>(image.width),
+                             corner.y * static_cast<float>(image.height));
+    }
+    std::erase_if(detections, [&corners](const Detection& detection) {
+        const cv::Point2f ground(detection.box.x + detection.box.width / 2.0F,
+                                 detection.box.y + detection.box.height);
+        return cv::pointPolygonTest(corners, ground, false) < 0.0;
+    });
 }
 
 std::string_view vehicle_type(int class_id) {
