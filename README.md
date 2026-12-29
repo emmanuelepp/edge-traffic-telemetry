@@ -4,6 +4,12 @@ Vision pipeline for the Jetson Orin Nano that turns live video into traffic data
 
 A fixed camera watches a street and the Jetson processes the video on the device. Only data leaves it, never video.
 
+![Two cars on the street, each in a box with its type, color, and speed: a white one at 21 mph and a black one at 25 mph](docs/detection.png)
+
+![The same street 1.6 seconds later: a red car at 14 mph arrives behind the same white car at 21 mph](docs/detection-2.png)
+
+The second picture is 1.6 seconds after the first, with the same white car. Each label is the record saved for that vehicle. The speed is an average, measured before the vehicle crosses the counting line.
+
 ## Architecture
 
 ![Architecture: an IP camera streams to the Jetson, which detects, tracks, and measures each vehicle, then sends one record per vehicle over MQTT to a Raspberry Pi, which stores it and shows it on a dashboard](docs/architecture.png)
