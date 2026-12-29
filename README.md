@@ -122,7 +122,7 @@ counting:
 
 The type is decided with every frame up to the line. The detector often takes a pickup for a car but almost never the opposite, so 30% of the votes are enough for a truck, a bus, or a motorcycle. Pickups and cargo vans count as trucks.
 
-The pipeline prints each vehicle when it leaves the view, with the time it crossed the line:
+The pipeline prints each vehicle when it leaves the view, or five seconds after the line if it stops there. The time is when it crossed the line:
 
 ```
 vehicle 1  car  11:31:40

@@ -9,6 +9,7 @@ namespace {
 constexpr int kCar = 2;
 constexpr float kMinOtherShare = 0.3F;
 constexpr std::chrono::milliseconds kSameCrossing{500};
+constexpr std::chrono::seconds kMaxWait{5};
 
 int most_voted(const std::map<int, float>& votes) {
     float total = 0.0F;
@@ -41,10 +42,10 @@ std::vector<Passage> Counter::update(const std::vector<Track>& tracks, cv::Size 
     for (const auto& track : tracks) {
         follow(track, config_.line * static_cast<float>(image.width));
     }
-    return take_out(time - max_lost_);
+    return report(time);
 }
 
-std::vector<Passage> Counter::finish() { return take_out(std::chrono::microseconds::max()); }
+std::vector<Passage> Counter::finish() { return report(std::chrono::microseconds::max()); }
 
 void Counter::follow(const Track& track, float line) {
     auto& vehicle = vehicles_[track.id];
@@ -76,6 +77,7 @@ void Counter::join(Vehicle& vehicle, const std::vector<int>& joined_ids) {
             vehicle.votes[class_id] += weight;
         }
         vehicle.before_line |= joined->second.before_line;
+        vehicle.reported |= joined->second.reported;
         if (!vehicle.crossed_at) {
             vehicle.crossed_at = joined->second.crossed_at;
         }
@@ -83,17 +85,17 @@ void Counter::join(Vehicle& vehicle, const std::vector<int>& joined_ids) {
     }
 }
 
-std::vector<Passage> Counter::take_out(std::chrono::microseconds last_seen_before) {
+std::vector<Passage> Counter::report(std::chrono::microseconds time) {
     std::vector<Passage> passages;
-    std::erase_if(vehicles_, [&](const auto& entry) {
-        const auto& vehicle = entry.second;
-        if (vehicle.last_seen >= last_seen_before) {
-            return false;
-        }
-        if (vehicle.crossed_at) {
+    std::erase_if(vehicles_, [&](auto& entry) {
+        auto& vehicle = entry.second;
+        const bool is_gone = time - vehicle.last_seen > max_lost_;
+        if (vehicle.crossed_at && !vehicle.reported &&
+            (is_gone || time - *vehicle.crossed_at > kMaxWait)) {
             passages.push_back({++total_, most_voted(vehicle.votes), *vehicle.crossed_at});
+            vehicle.reported = true;
         }
-        return true;
+        return is_gone;
     });
     return passages;
 }

@@ -120,6 +120,35 @@ TEST_F(CounterTest, CountsBothIfTheyCrossedAtDifferentTimes) {
     EXPECT_EQ(counter_.finish().size(), 2U);
 }
 
+TEST_F(CounterTest, DoesNotWaitForAVehicleStoppedAfterTheLine) {
+    EXPECT_TRUE(see(0, {vehicle(1, 450.0F)}).empty());
+    std::size_t count = 0;
+    for (int ms = 50; ms <= 30000; ms += 50) {
+        const auto passages = see(ms, {vehicle(1, 550.0F)});
+        if (!passages.empty()) {
+            EXPECT_EQ(ms, 5100);
+            EXPECT_EQ(passages[0].time, milliseconds(50));
+        }
+        count += passages.size();
+    }
+    count += counter_.finish().size();
+    EXPECT_EQ(count, 1U);
+}
+
+TEST_F(CounterTest, DoesNotRepeatAReportedVehicleWhenItsNumbersJoin) {
+    EXPECT_TRUE(see(0, {vehicle(1, 480.0F), vehicle(2, 490.0F)}).empty());
+    EXPECT_TRUE(see(50, {vehicle(1, 490.0F), vehicle(2, 510.0F)}).empty());
+    EXPECT_TRUE(see(200, {vehicle(1, 510.0F), vehicle(2, 520.0F)}).empty());
+    EXPECT_EQ(see(5100, {vehicle(1, 520.0F), vehicle(2, 530.0F)}).size(), 1U);
+    auto joined = vehicle(1, 540.0F);
+    joined.joined_ids = {2};
+
+    EXPECT_TRUE(see(5150, {joined}).empty());
+
+    EXPECT_TRUE(see(5300, {joined}).empty());
+    EXPECT_TRUE(counter_.finish().empty());
+}
+
 TEST_F(CounterTest, KeepsTheTypeWithOneWrongFrame) {
     EXPECT_EQ(type_after({kCar, kCar, kCar, kTruck, kCar, kCar}), kCar);
 }

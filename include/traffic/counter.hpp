@@ -31,6 +31,7 @@ private:
         std::map<int, float> votes;
         bool before_line = false;
         std::optional<std::chrono::microseconds> crossed_at;
+        bool reported = false;
         std::chrono::microseconds last_seen{0};
     };
 
@@ -38,7 +39,7 @@ private:
 
     void follow(const Track& track, float line);
     void join(Vehicle& vehicle, const std::vector<int>& joined_ids);
-    [[nodiscard]] std::vector<Passage> take_out(std::chrono::microseconds last_seen_before);
+    [[nodiscard]] std::vector<Passage> report(std::chrono::microseconds time);
 
     CountingConfig config_;
     std::chrono::microseconds max_lost_;
