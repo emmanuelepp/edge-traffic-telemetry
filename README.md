@@ -107,12 +107,21 @@ Camera URLs carry a password, so keep them in `configs/config.local.yaml`, which
   zone: [[0.0, 0.4], [1.0, 0.5], [1.0, 0.8], [0.0, 0.7]]
 ```
 
-For now the pipeline looks for vehicles in every frame and prints one in every 20, with the type and confidence of each vehicle:
+Each vehicle keeps the same number while it crosses the view. The `tracking` section controls how:
+
+- `start_confidence`: a detection needs this confidence to become a new vehicle. Weaker ones, down to `detection.confidence_threshold`, only help to follow a vehicle already found.
+- `max_distance`: how far from its expected position a vehicle can appear, in standard deviations.
+- `max_lost_seconds`: how long to remember a vehicle that is out of sight, for example behind a sign.
+
+For now the pipeline prints one frame in every 20, with the number, type, and confidence of each vehicle:
 
 ```
-frame 20  333 ms  detected in 30.77 ms  car 0.94 car 0.93 car 0.91 car 0.91 car 0.90 car 0.89 car 0.81 car 0.77 truck 0.59 motorcycle 0.58 motorcycle 0.57 car 0.54
-frame 40  667 ms  detected in 31.22 ms  car 0.94 car 0.92 car 0.92 car 0.91 car 0.90 car 0.84 car 0.79 car 0.79 motorcycle 0.65 car 0.61
+frame 160  7975 ms  detected in 30.32 ms   #1 car 0.83
+frame 180  8971 ms  detected in 29.92 ms   #1 car 0.85
+frame 200  9971 ms  detected in 43.19 ms   #2 car 0.88
 ```
+
+The camera stamps some frames about 0.2 s late, so the pipeline evens out the times using the frame rate.
 
 If the camera drops, it reconnects and the clock keeps going.
 

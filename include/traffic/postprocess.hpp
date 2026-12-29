@@ -16,6 +16,8 @@ struct Detection {
     float confidence = 0.0F;
 };
 
+[[nodiscard]] float iou(const cv::Rect2f& first_box, const cv::Rect2f& second_box);
+
 [[nodiscard]] std::vector<Detection> read_detections(std::span<const float> output,
                                                      const Letterbox& letterbox,
                                                      const DetectionConfig& config);

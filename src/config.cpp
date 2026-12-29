@@ -64,6 +64,16 @@ Config parse(const YAML::Node& root) {
     check(detection.iou_threshold >= 0.0F && detection.iou_threshold <= 1.0F,
           "'detection.iou_threshold' must be between 0 and 1");
 
+    auto& tracking = config.tracking;
+    tracking.start_confidence = require<float>(root, "tracking", "start_confidence");
+    tracking.max_distance = require<float>(root, "tracking", "max_distance");
+    tracking.max_lost_seconds = require<float>(root, "tracking", "max_lost_seconds");
+    check(tracking.start_confidence >= detection.confidence_threshold &&
+              tracking.start_confidence <= 1.0F,
+          "'tracking.start_confidence' must be between 'detection.confidence_threshold' and 1");
+    check(tracking.max_distance > 0.0F, "'tracking.max_distance' must be positive");
+    check(tracking.max_lost_seconds > 0.0F, "'tracking.max_lost_seconds' must be positive");
+
     auto& output = config.output;
     output.save_frames = require<bool>(root, "output", "save_frames");
     output.frames_dir = require<std::string>(root, "output", "frames_dir");

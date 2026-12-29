@@ -12,7 +12,8 @@ namespace {
 constexpr const char* kValid = R"(
 source: {uri: "clip.mp4"}
 detection: {model: "models/yolov8n.pt", engine: "models/yolov8n.engine",
-            imgsz: 640, confidence_threshold: 0.5, iou_threshold: 0.7, classes: [2, 3, 5, 7]}
+            imgsz: 640, confidence_threshold: 0.1, iou_threshold: 0.7, classes: [2, 3, 5, 7]}
+tracking: {start_confidence: 0.5, max_distance: 3.0, max_lost_seconds: 1.5}
 output: {save_frames: true, frames_dir: "output/frames", frame_interval: 30}
 )";
 
@@ -56,9 +57,12 @@ TEST_F(ConfigTest, ReadsEveryField) {
     EXPECT_EQ(config.detection.model, "models/yolov8n.pt");
     EXPECT_EQ(config.detection.engine, "models/yolov8n.engine");
     EXPECT_EQ(config.detection.imgsz, 640);
-    EXPECT_FLOAT_EQ(config.detection.confidence_threshold, 0.5F);
+    EXPECT_FLOAT_EQ(config.detection.confidence_threshold, 0.1F);
     EXPECT_FLOAT_EQ(config.detection.iou_threshold, 0.7F);
     EXPECT_EQ(config.detection.classes, (std::vector<int>{2, 3, 5, 7}));
+    EXPECT_FLOAT_EQ(config.tracking.start_confidence, 0.5F);
+    EXPECT_FLOAT_EQ(config.tracking.max_distance, 3.0F);
+    EXPECT_FLOAT_EQ(config.tracking.max_lost_seconds, 1.5F);
     EXPECT_TRUE(config.output.save_frames);
     EXPECT_EQ(config.output.frames_dir, "output/frames");
     EXPECT_EQ(config.output.frame_interval, 30);
@@ -77,7 +81,11 @@ TEST_F(ConfigTest, NamesTheMissingKey) {
 TEST_F(ConfigTest, RejectsInvalidValues) {
     EXPECT_NE(error_for(replaced(kValid, "640", "big")).find("detection.imgsz"), std::string::npos);
     EXPECT_NE(error_for(replaced(kValid, "640", "650")).find("multiple of 32"), std::string::npos);
-    EXPECT_NE(error_for(replaced(kValid, "0.5", "1.5")).find("between 0 and 1"), std::string::npos);
+    EXPECT_NE(error_for(replaced(kValid, "0.1", "1.1")).find("between 0 and 1"), std::string::npos);
+    EXPECT_NE(error_for(replaced(kValid, "0.5", "0.05")).find("start_confidence"),
+              std::string::npos);
+    EXPECT_NE(error_for(replaced(kValid, "3.0", "0")).find("max_distance"), std::string::npos);
+    EXPECT_NE(error_for(replaced(kValid, "1.5", "0")).find("max_lost_seconds"), std::string::npos);
     EXPECT_NE(error_for(replaced(kValid, "0.7", "1.7")).find("iou_threshold"), std::string::npos);
 }
 

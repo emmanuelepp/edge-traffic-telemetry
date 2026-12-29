@@ -23,6 +23,12 @@ struct DetectionConfig {
     std::vector<cv::Point2f> zone;
 };
 
+struct TrackingConfig {
+    float start_confidence = 0.5F;
+    float max_distance = 3.0F;
+    float max_lost_seconds = 1.5F;
+};
+
 struct OutputConfig {
     bool save_frames = false;
     std::string frames_dir;
@@ -32,6 +38,7 @@ struct OutputConfig {
 struct Config {
     SourceConfig source;
     DetectionConfig detection;
+    TrackingConfig tracking;
     OutputConfig output;
 };
 

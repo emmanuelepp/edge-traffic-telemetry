@@ -7,13 +7,9 @@
 
 namespace traffic {
 
-namespace {
-
 float iou(const cv::Rect2f& first_box, const cv::Rect2f& second_box) {
     const float shared_area = (first_box & second_box).area();
     return shared_area / (first_box.area() + second_box.area() - shared_area);
-}
-
 }
 
 std::vector<Detection> read_detections(std::span<const float> output, const Letterbox& letterbox,

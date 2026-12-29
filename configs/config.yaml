@@ -5,10 +5,15 @@ detection:
   model: "models/yolov8s.pt"
   engine: "models/yolov8s-960-fp16.engine"
   imgsz: 960
-  confidence_threshold: 0.5
+  confidence_threshold: 0.1
   iou_threshold: 0.7
   classes: [2,3,5,7]
   zone: []
+
+tracking:
+  start_confidence: 0.5
+  max_distance: 3.0
+  max_lost_seconds: 1.5
 
 
 output:

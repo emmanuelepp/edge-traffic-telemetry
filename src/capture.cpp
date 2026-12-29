@@ -15,6 +15,7 @@ Capture::Capture(const std::string& uri) : uri_(uri), live_(SourceConfig{uri}.is
     if (!open()) {
         throw std::runtime_error("Cannot open the video source");
     }
+    clock_ = FrameClock(source_.get(cv::CAP_PROP_FPS));
     start_ = std::chrono::steady_clock::now();
 }
 
@@ -46,12 +47,14 @@ std::optional<Frame> Capture::next() {
             continue;
         }
         const double ms = source_.get(cv::CAP_PROP_POS_MSEC);
-        frame.timestamp = offset_ + std::chrono::microseconds(static_cast<std::int64_t>(ms * 1000));
+        const auto camera_time =
+            offset_ + std::chrono::microseconds(static_cast<std::int64_t>(ms * 1000));
         // Skip frames without a valid time
-        if (next_index_ > 0 && frame.timestamp <= last_timestamp_) {
+        if (next_index_ > 0 && camera_time <= last_camera_time_) {
             continue;
         }
-        last_timestamp_ = frame.timestamp;
+        last_camera_time_ = camera_time;
+        frame.timestamp = clock_.time(camera_time);
         frame.index = next_index_++;
         return frame;
     }
