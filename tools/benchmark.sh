@@ -6,7 +6,7 @@ if [ $# -ne 1 ]; then
   exit 1
 fi
 
-engines=(yolov8n-640 yolov8n-640-fp16 yolov8n-640-int8)
+engines=(yolov8s-960 yolov8s-960-fp16 yolov8s-960-int8)
 output=output/benchmark
 
 mkdir -p "$output"

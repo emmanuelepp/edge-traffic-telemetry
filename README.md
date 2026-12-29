@@ -28,21 +28,37 @@ Work in progress.
 
 ## Benchmark
 
-YOLOv8n at 640x640 on the Jetson Orin Nano, with TensorRT 11.4.1 in the MAXN_SUPER power mode:
+YOLOv8s at 960x960 on the Jetson Orin Nano, with TensorRT 11.4.1 in the MAXN_SUPER power mode:
 
 | Precision | Model p50 | Model p99 | Detector p50 | Detector p99 | Power at 20 FPS | Energy per inference | mAP50-95 | mAP50 |
 |---|---|---|---|---|---|---|---|---|
-| FP32 | 8.41 ms | 8.97 ms | 19.3 ms | 20.0 ms | 6.9 W | 135 mJ | 0.397 | 0.565 |
-| FP16 | 5.27 ms | 6.38 ms | 13.7 ms | 14.4 ms | 6.0 W | 75 mJ | 0.396 | 0.564 |
-| INT8 | 4.82 ms | 5.07 ms | 12.2 ms | 13.2 ms | 5.6 W | 53 mJ | 0.383 | 0.559 |
+| FP32 | 31.59 ms | 32.11 ms | 52.6 ms | 54.3 ms | 15.2 W | 633 mJ | 0.468 | 0.678 |
+| FP16 | 15.66 ms | 16.17 ms | 31.5 ms | 34.1 ms | 10.1 W | 305 mJ | 0.467 | 0.678 |
+| INT8 | 10.90 ms | 12.75 ms | 27.7 ms | 30.4 ms | 7.9 W | 182 mJ | 0.458 | 0.671 |
 
 - **Model** is the time to run the network. **Detector** adds the letterbox, the input conversion, and NMS on a 2880x1616 camera frame. Both run back to back.
 - **Power** is the consumption of the whole board while detecting at the camera's 20 FPS. **Energy** uses the power measured while running the network back to back.
-- At 20 FPS the GPU lowers its clocks to save power, so the detector takes 29, 28, and 24 ms. All of them fit in the 50 ms between frames.
+- At 20 FPS the GPU lowers its clocks to save power, so FP16 takes 42 ms per frame and INT8 39 ms, with a p99 of 46 and 53 ms. FP32 takes 54 ms, more than the 50 ms between frames.
 - **mAP** is measured on the 5,000 images of COCO val2017, only for cars, motorcycles, buses, and trucks.
 - Speed and power are the median of three rounds.
+- INT8 keeps the detection head in FP16. In tests with YOLOv8n this recovered most of the accuracy lost to quantization.
 
-The pipeline uses FP16: it takes 37% less time than FP32 with practically the same accuracy. INT8 is the most efficient, but it loses 0.014 of mAP and saves only 1.5 ms per frame over FP16.
+### On the street
+
+COCO doesn't say how the detector does with this camera, so the engines are also compared on 110 frames of the street, with 127 vehicles. YOLOv8x drafted the labels and they were corrected by hand.
+
+| Engine | Vehicles found | False detections | Right type | mAP50 |
+|---|---|---|---|---|
+| YOLOv8n 640 FP16 | 18% | 1 | 96% | 0.317 |
+| YOLOv8s 960 FP32 | 51% | 2 | 92% | 0.490 |
+| YOLOv8s 960 FP16 | 51% | 2 | 92% | 0.491 |
+| YOLOv8s 960 INT8 | 46% | 2 | 93% | 0.481 |
+
+- **Vehicles found** counts each frame on its own, at a confidence of 0.50. A vehicle crosses the view in dozens of frames, so it has many chances to be seen.
+- The view is hard: the camera looks through a window with an insect screen, against the morning sun, and signs hide part of the road.
+- YOLOv8n at 640x640 was the first choice. It is faster, but on this street it finds only 18% of the vehicles in each frame.
+
+The pipeline uses YOLOv8s in FP16: it has the accuracy of FP32 in half the model time, and it is the only one that stays under 50 ms at the p99. INT8 uses 2 W less, but it finds fewer vehicles and some frames take too long.
 
 ## Layout
 
@@ -53,7 +69,7 @@ The pipeline is written in C++ and runs on the Jetson. Python is only used on th
 | `include/traffic/`, `src/` | Pipeline library (C++20) |
 | `apps/` | Executables |
 | `tests/` | GoogleTest unit tests |
-| `tools/` | Model preparation and benchmark |
+| `tools/` | Model preparation, labeling, and benchmark |
 | `configs/` | YAML configuration |
 | `docs/` | Architecture diagram |
 | `results/` | Benchmark results |
@@ -88,8 +104,8 @@ Camera URLs carry a password, so keep them in `configs/config.local.yaml`, which
 For now the pipeline looks for vehicles in every frame and prints one in every 20, with the type and confidence of each vehicle:
 
 ```
-frame 20  333 ms  detected in 18.75 ms  car 0.89 car 0.87 car 0.87 car 0.85 car 0.81 car 0.61 car 0.54
-frame 40  667 ms  detected in 19.75 ms  car 0.86 car 0.85 car 0.84 car 0.82 car 0.82 car 0.70
+frame 20  333 ms  detected in 30.77 ms  car 0.94 car 0.93 car 0.91 car 0.91 car 0.90 car 0.89 car 0.81 car 0.77 truck 0.59 motorcycle 0.58 motorcycle 0.57 car 0.54
+frame 40  667 ms  detected in 31.22 ms  car 0.94 car 0.92 car 0.92 car 0.91 car 0.90 car 0.84 car 0.79 car 0.79 motorcycle 0.65 car 0.61
 ```
 
 If the camera drops, it reconnects and the clock keeps going.
@@ -102,7 +118,7 @@ On the workstation, with [uv](https://docs.astral.sh/uv/) installed:
 uv run tools/export_onnx.py
 ```
 
-This writes `models/yolov8n-640.onnx`. To make the FP16 and INT8 versions with [ModelOpt](https://github.com/NVIDIA/Model-Optimizer), download the COCO images (about 1 GB) and run:
+This writes `models/yolov8s-960.onnx`. To make the FP16 and INT8 versions with [ModelOpt](https://github.com/NVIDIA/Model-Optimizer), download the COCO images (about 1 GB) and run:
 
 ```bash
 uv run tools/download_coco.py
@@ -114,12 +130,12 @@ uv run tools/quantize.py
 Copy the ONNX files to `models/` on the Jetson and run there:
 
 ```bash
-for name in yolov8n-640 yolov8n-640-fp16 yolov8n-640-int8; do
+for name in yolov8s-960 yolov8s-960-fp16 yolov8s-960-int8; do
   trtexec --onnx=models/$name.onnx --saveEngine=models/$name.engine --skipInference
 done
 ```
 
-Each one takes between one and four minutes. The pipeline only needs the FP16 engine, the other two are for the benchmark. An engine only works on the same kind of GPU and TensorRT version that built it.
+Each one takes about four minutes. The pipeline only needs the FP16 engine, the other two are for the benchmark. An engine only works on the same kind of GPU and TensorRT version that built it.
 
 ## Repeat the benchmark
 
@@ -134,6 +150,25 @@ Then copy `output/benchmark` to the workstation and make the table:
 ```bash
 uv run tools/report.py
 ```
+
+For the street table, record frames from the camera on the workstation, draft the labels, and correct them:
+
+```bash
+uv run tools/record_frames.py --minutes 15 --every 1
+uv run tools/draft_labels.py
+uv run tools/review_labels.py
+```
+
+`ROAD` in `tools/draft_labels.py` is the part of the image to label, so set it for your camera first. Then copy `datasets/street/frames` to the Jetson and run there:
+
+```bash
+mkdir -p output/street
+for name in yolov8s-960 yolov8s-960-fp16 yolov8s-960-int8; do
+  ./build/evaluate models/$name.engine datasets/street/frames output/street/$name.json
+done
+```
+
+Copy `output/street` to the workstation and make the table with `uv run tools/report_street.py`.
 
 ## License
 

@@ -29,6 +29,8 @@ import onnx
 from modelopt.onnx.autocast import convert_to_mixed_precision
 from modelopt.onnx.quantization import quantize
 
+DETECTION_HEAD = r"/model.22/.*"
+
 
 def load_image(path: Path, size: int) -> np.ndarray:
     image = cv2.imread(str(path))
@@ -42,7 +44,7 @@ def load_image(path: Path, size: int) -> np.ndarray:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--model", type=Path, default=Path("models/yolov8n-640.onnx"))
+    parser.add_argument("--model", type=Path, default=Path("models/yolov8s-960.onnx"))
     parser.add_argument("--images", type=Path, default=Path("datasets/coco/calibration"))
     parser.add_argument("--count", type=int, default=128)
     parser.add_argument("--method", choices=("entropy", "max"), default="entropy")
@@ -67,6 +69,7 @@ def main() -> None:
         calibration_method=args.method,
         calibration_eps=["cpu"],
         high_precision_dtype="fp16",
+        nodes_to_exclude=[DETECTION_HEAD],
         output_path=str(int8),
     )
     print(f"{int8}  calibrated with {len(paths)} images")

@@ -23,7 +23,7 @@ from pycocotools.cocoeval import COCOeval
 ANNOTATIONS = Path("datasets/coco/annotations/instances_val2017.json")
 COCO_IDS = {2: 3, 3: 4, 5: 6, 7: 8}
 TYPES = {3: "car", 4: "motorcycle", 6: "bus", 8: "truck"}
-PRECISIONS = {"yolov8n-640": "FP32", "yolov8n-640-fp16": "FP16", "yolov8n-640-int8": "INT8"}
+PRECISIONS = {"yolov8s-960": "FP32", "yolov8s-960-fp16": "FP16", "yolov8s-960-int8": "INT8"}
 
 
 def measure_accuracy(truth: COCO, path: Path) -> dict[str, float]:
