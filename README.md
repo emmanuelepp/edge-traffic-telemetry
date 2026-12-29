@@ -12,7 +12,7 @@ This is the dashboard after about 45 minutes of traffic:
 
 ![Dashboard with 367 vehicles, an average speed of 28 mph, and charts of vehicles per hour, speeds, types, and colors](docs/dashboard.png)
 
-## How it works
+## Architecture
 
 ![Architecture: an IP camera streams to the Jetson, which detects, tracks, and measures each vehicle, then sends one record per vehicle over MQTT to a Raspberry Pi, which stores it and shows it on a dashboard](docs/architecture.png)
 
