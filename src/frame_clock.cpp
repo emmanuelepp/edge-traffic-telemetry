@@ -13,36 +13,61 @@ using std::chrono::milliseconds;
 
 constexpr double kMinRate = 1.0;
 constexpr double kMaxRate = 240.0;
-constexpr microseconds kWindow = milliseconds(2000);
-constexpr microseconds kMaxDelay = milliseconds(600);
+constexpr std::size_t kFramesAhead = 8;
+constexpr double kQuickShare = 0.6;
+constexpr int kMaxQuickFrames = 3;
 constexpr microseconds kMinStep = milliseconds(1);
 
 }
 
 FrameClock::FrameClock(double frames_per_second) : frames_per_second_(frames_per_second) {}
 
-microseconds FrameClock::time(microseconds camera_time) {
-    if (!(frames_per_second_ >= kMinRate && frames_per_second_ <= kMaxRate)) {
-        return camera_time;
-    }
-    const double seconds = static_cast<double>(frame_count_++) / frames_per_second_;
-    const microseconds even_time(std::llround(seconds * 1e6));
-    const microseconds delay = camera_time - even_time;
+void FrameClock::add(microseconds camera_time) {
+    waiting_.push_back({camera_time, camera_time - even_time(added_)});
+    ++added_;
+}
 
-    if (!samples_.empty() && delay - smallest_delay() > kMaxDelay) {
-        samples_.clear();
-    }
-    samples_.push_back({camera_time, delay});
-    while (samples_.front().camera_time < camera_time - kWindow) {
-        samples_.pop_front();
-    }
+bool FrameClock::is_ready() const { return waiting_.size() > (has_even_rate() ? kFramesAhead : 0); }
 
-    last_time_ = std::max(even_time + smallest_delay(), last_time_ + kMinStep);
+microseconds FrameClock::take() {
+    const microseconds smallest = std::ranges::min_element(waiting_, {}, &Sample::delay)->delay;
+    if (!delay_ || smallest <= *delay_ || !is_catching_up()) {
+        delay_ = smallest;
+    }
+    const microseconds time =
+        has_even_rate() ? even_time(taken_) + *delay_ : waiting_.front().camera_time;
+    ++taken_;
+    waiting_.pop_front();
+    last_time_ = std::max(time, last_time_ + kMinStep);
     return last_time_;
 }
 
-microseconds FrameClock::smallest_delay() const {
-    return std::ranges::min_element(samples_, {}, &Sample::delay)->delay;
+void FrameClock::restart(double frames_per_second) {
+    const microseconds last_time = last_time_;
+    *this = FrameClock(frames_per_second);
+    last_time_ = last_time;
+}
+
+bool FrameClock::has_even_rate() const {
+    return frames_per_second_ >= kMinRate && frames_per_second_ <= kMaxRate;
+}
+
+microseconds FrameClock::even_time(std::int64_t frame) const {
+    if (!has_even_rate()) {
+        return microseconds(0);
+    }
+    return microseconds(std::llround(static_cast<double>(frame) / frames_per_second_ * 1e6));
+}
+
+bool FrameClock::is_catching_up() const {
+    const microseconds quick(std::llround(kQuickShare / frames_per_second_ * 1e6));
+    int quick_frames = 0;
+    for (std::size_t index = 1; index < waiting_.size(); ++index) {
+        if (waiting_[index].camera_time - waiting_[index - 1].camera_time < quick) {
+            ++quick_frames;
+        }
+    }
+    return quick_frames > kMaxQuickFrames;
 }
 
 }

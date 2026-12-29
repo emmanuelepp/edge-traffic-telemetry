@@ -75,6 +75,17 @@ TEST_F(ConfigTest, TellsFilesFromLiveStreams) {
     EXPECT_TRUE(load(replaced(kValid, "clip.mp4", "rtsp://cam/Preview_01_main")).source.is_live());
 }
 
+TEST_F(ConfigTest, ReadsTheFrameRate) {
+    EXPECT_FALSE(load(kValid).source.fps);
+
+    const auto with_rate = [](const std::string& rate) {
+        return replaced(kValid, "\"clip.mp4\"", "\"clip.mp4\", fps: " + rate);
+    };
+    EXPECT_EQ(load(with_rate("20")).source.fps, 20.0);
+    EXPECT_NE(error_for(with_rate("0")).find("source.fps"), std::string::npos);
+    EXPECT_NE(error_for(with_rate("fast")).find("source.fps"), std::string::npos);
+}
+
 TEST_F(ConfigTest, NamesTheMissingKey) {
     EXPECT_NE(error_for(replaced(kValid, "imgsz: 640, ", "")).find("detection.imgsz"),
               std::string::npos);

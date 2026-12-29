@@ -83,6 +83,11 @@ Config parse(const YAML::Node& root) {
     Config config;
     config.source.uri = require<std::string>(root, "source", "uri");
     check(!config.source.uri.empty(), "'source.uri' is empty");
+    if (root["source"]["fps"]) {
+        config.source.fps = require<double>(root, "source", "fps");
+        check(*config.source.fps >= 1.0 && *config.source.fps <= 240.0,
+              "'source.fps' must be between 1 and 240");
+    }
 
     auto& detection = config.detection;
     detection.model = require<std::string>(root, "detection", "model");

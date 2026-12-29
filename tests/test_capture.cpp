@@ -12,19 +12,30 @@
 namespace {
 
 TEST(Capture, ThrowsIfItCannotOpenTheSource) {
-    EXPECT_THROW(traffic::Capture("does/not/exist.mp4"), std::runtime_error);
+    EXPECT_THROW(traffic::Capture(traffic::SourceConfig{"does/not/exist.mp4"}), std::runtime_error);
 }
 
-TEST(Capture, ReadsEveryFrameInOrder) {
-    const std::string path = ::testing::TempDir() + "traffic_capture.avi";
+std::string make_video(const std::string& name) {
+    std::string path = ::testing::TempDir() + name;
     cv::VideoWriter writer(path, cv::VideoWriter::fourcc('M', 'J', 'P', 'G'), 20, {64, 48});
-    ASSERT_TRUE(writer.isOpened());
     for (int i = 0; i < 20; ++i) {
         writer.write(cv::Mat::zeros(48, 64, CV_8UC3));
     }
-    writer.release();
+    return path;
+}
 
-    traffic::Capture capture(path);
+TEST(Capture, UsesTheFrameRateOfTheConfig) {
+    traffic::SourceConfig source{make_video("traffic_rate.avi")};
+    EXPECT_EQ(traffic::Capture(source).next()->timestamp, std::chrono::seconds(0));
+
+    source.fps = 10.0;
+    EXPECT_EQ(traffic::Capture(source).next()->timestamp, std::chrono::milliseconds(-400));
+}
+
+TEST(Capture, ReadsEveryFrameInOrder) {
+    const std::string path = make_video("traffic_capture.avi");
+
+    traffic::Capture capture(traffic::SourceConfig{path});
     std::chrono::microseconds last{-1};
     int count = 0;
     while (const auto frame = capture.next()) {
@@ -56,7 +67,7 @@ TEST(Capture, CountsTheBrokenImagesInsteadOfPrintingThem) {
     const int before = traffic::Capture::broken_images();
     ::testing::internal::CaptureStderr();
     {
-        traffic::Capture capture(path);
+        traffic::Capture capture(traffic::SourceConfig{path});
         while (capture.next()) {
         }
     }
@@ -75,7 +86,7 @@ TEST(Capture, StillPrintsTheOtherVideoErrors) {
         32);
 
     ::testing::internal::CaptureStderr();
-    EXPECT_THROW(traffic::Capture{path}, std::runtime_error);
+    EXPECT_THROW(traffic::Capture(traffic::SourceConfig{path}), std::runtime_error);
 
     EXPECT_NE(::testing::internal::GetCapturedStderr().find("moov atom not found"),
               std::string::npos);

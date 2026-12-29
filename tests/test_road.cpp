@@ -80,4 +80,11 @@ TEST(MeasureSpeed, NeedsEnoughPlacesAndDistance) {
     EXPECT_TRUE(traffic::measure_speed(drive(30.0F, 8)));
 }
 
+TEST(MeasureSpeed, RejectsImpossibleSpeeds) {
+    EXPECT_FALSE(traffic::measure_speed(drive(60.0F, 30)));
+    EXPECT_FALSE(traffic::measure_speed(drive(0.5F, 400)));
+    EXPECT_FALSE(traffic::measure_speed(drive(-13.0F, 30)));
+    EXPECT_TRUE(traffic::measure_speed(drive(40.0F, 30)));
+}
+
 }

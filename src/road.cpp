@@ -16,6 +16,8 @@ constexpr float kMaxSideways = 1.0F;
 constexpr std::size_t kMinPlaces = 8;
 constexpr float kMinDistance = 6.0F;
 constexpr double kMinScatter = 0.02;
+constexpr float kMinSpeed = 1.0F;
+constexpr float kMaxSpeed = 45.0F;
 
 template <typename T>
 T median(std::vector<T> values) {
@@ -116,7 +118,11 @@ std::optional<float> measure_speed(std::vector<Place> places) {
     if (second->position.x - first->position.x < kMinDistance) {
         return std::nullopt;
     }
-    return static_cast<float>(fit_speed(places));
+    const auto speed = static_cast<float>(fit_speed(places));
+    if (speed < kMinSpeed || speed > kMaxSpeed) {
+        return std::nullopt;
+    }
+    return speed;
 }
 
 }

@@ -16,6 +16,7 @@ add_executable(traffic_tests
   test_preprocess.cpp
   test_postprocess.cpp
   test_reference.cpp
+  test_report.cpp
   test_road.cpp
   test_tracker.cpp)
 target_link_libraries(traffic_tests PRIVATE traffic_core GTest::gtest_main)

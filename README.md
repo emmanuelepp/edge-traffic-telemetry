@@ -127,24 +127,25 @@ The type is decided with every frame up to the line. The detector often takes a 
 The pipeline prints each vehicle when it leaves the view, or five seconds after the line if it stops there. The time is when it crossed the line:
 
 ```
-vehicle 1  car  white  31 mph  11:59:35
-vehicle 2  truck  gray  10 mph  11:59:33
-vehicle 3  car  black  34 mph  11:59:42
+┌──────┬────────────┬──────────┬──────────┬──────────┐
+│    # │ Type       │ Color    │    Speed │     Time │
+├──────┼────────────┼──────────┼──────────┼──────────┤
+│    1 │ car        │ white    │   31 mph │ 11:59:35 │
+│    2 │ truck      │ gray     │   10 mph │ 11:59:33 │
+│    3 │ car        │ black    │   34 mph │ 11:59:42 │
+└──────┴────────────┴──────────┴──────────┴──────────┘
+  35.7 ms per frame  3 vehicles  2 broken images
 ```
 
-With a video file, the time is the position in the video. About once a minute it also prints how long a frame takes, how many vehicles it has counted, and how many images arrived broken:
-
-```
-frame 1200  35.68 ms  5 vehicles  3 broken images
-```
+With a video file, the time is the position in the video. The last line shows how long a frame takes, how many vehicles it has counted, and how many images arrived broken. When the output goes to a file, that line becomes a row about once a minute.
 
 A camera on WiFi drops part of the video when the signal is weak. A few broken images don't matter, because each vehicle is seen in dozens of them. Set `OPENCV_FFMPEG_DEBUG=1` to read the errors of the decoder.
 
-The speed needs the `road` section, described in [Measure the road](#measure-the-road). Without it, or when a vehicle is hard to see, the pipeline prints `no speed`. The color works the same way with the `color` section, described in [Set the color](#set-the-color).
+The speed needs the `road` section, described in [Measure the road](#measure-the-road). Without it, when a vehicle is hard to see, or when the result is below 2 mph or above 100 mph, the pipeline prints `no speed`. The color works the same way with the `color` section, described in [Set the color](#set-the-color).
 
-The camera stamps some frames about 0.2 s late, so the pipeline evens out the times using the frame rate.
+On WiFi some frames arrive up to a second late and with the wrong time. The pipeline evens out the times using the frame rate: it looks eight frames ahead to tell late video, which catches up, from lost video, which doesn't. Sometimes the stream reports a wrong frame rate, so set `source.fps` to the one in the settings of the camera.
 
-If the camera drops, it reconnects and the clock keeps going.
+If the camera drops, the table shows it, the pipeline reconnects, and the clock keeps going.
 
 ## Measure the road
 

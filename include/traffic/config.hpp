@@ -11,6 +11,7 @@ namespace traffic {
 
 struct SourceConfig {
     std::string uri;  // video file or rtsp:// URL
+    std::optional<double> fps = std::nullopt;
 
     [[nodiscard]] bool is_live() const;
 };

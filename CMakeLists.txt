@@ -19,6 +19,7 @@ FetchContent_Declare(yaml-cpp
   GIT_SHALLOW TRUE
   FIND_PACKAGE_ARGS 0.8)
 FetchContent_MakeAvailable(yaml-cpp)
+find_package(Threads REQUIRED)
 find_package(OpenCV REQUIRED COMPONENTS core imgcodecs imgproc videoio)
 
 add_library(traffic_core
@@ -29,10 +30,11 @@ add_library(traffic_core
   src/frame_clock.cpp
   src/preprocess.cpp
   src/postprocess.cpp
+  src/report.cpp
   src/road.cpp
   src/tracker.cpp)
 target_include_directories(traffic_core PUBLIC include)
-target_link_libraries(traffic_core PUBLIC yaml-cpp::yaml-cpp ${OpenCV_LIBS} ${CMAKE_DL_LIBS})
+target_link_libraries(traffic_core PUBLIC yaml-cpp::yaml-cpp ${OpenCV_LIBS} Threads::Threads ${CMAKE_DL_LIBS})
 target_compile_options(traffic_core PRIVATE -Wall -Wextra -Wpedantic)
 
 # Code that needs the GPU, only built where TensorRT is installed
