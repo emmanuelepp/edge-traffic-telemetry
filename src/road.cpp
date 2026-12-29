@@ -18,6 +18,7 @@ constexpr float kMinDistance = 6.0F;
 constexpr double kMinScatter = 0.02;
 constexpr float kMinSpeed = 1.0F;
 constexpr float kMaxSpeed = 45.0F;
+constexpr float kMilesPerHour = 2.23694F;
 
 template <typename T>
 T median(std::vector<T> values) {
@@ -124,5 +125,7 @@ std::optional<float> measure_speed(std::vector<Place> places) {
     }
     return speed;
 }
+
+float to_mph(float meters_per_second) { return meters_per_second * kMilesPerHour; }
 
 }

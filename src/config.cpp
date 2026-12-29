@@ -77,6 +77,20 @@ std::optional<ColorConfig> read_color(const YAML::Node& root) {
     return color;
 }
 
+std::optional<MqttConfig> read_mqtt(const YAML::Node& root) {
+    if (!root["mqtt"]) {
+        return std::nullopt;
+    }
+    MqttConfig mqtt;
+    mqtt.host = require<std::string>(root, "mqtt", "host");
+    mqtt.port = require<int>(root, "mqtt", "port");
+    mqtt.user = require<std::string>(root, "mqtt", "user");
+    mqtt.password = require<std::string>(root, "mqtt", "password");
+    check(!mqtt.host.empty(), "'mqtt.host' is empty");
+    check(mqtt.port > 0 && mqtt.port < 65536, "'mqtt.port' must be between 1 and 65535");
+    return mqtt;
+}
+
 Config parse(const YAML::Node& root) {
     check(root.IsMap(), "expected a YAML map at the top level");
 
@@ -120,6 +134,7 @@ Config parse(const YAML::Node& root) {
 
     config.road = read_road(root);
     config.color = read_color(root);
+    config.mqtt = read_mqtt(root);
 
     auto& output = config.output;
     output.save_frames = require<bool>(root, "output", "save_frames");

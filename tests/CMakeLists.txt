@@ -15,6 +15,7 @@ add_executable(traffic_tests
   test_frame_clock.cpp
   test_preprocess.cpp
   test_postprocess.cpp
+  test_publisher.cpp
   test_reference.cpp
   test_report.cpp
   test_road.cpp

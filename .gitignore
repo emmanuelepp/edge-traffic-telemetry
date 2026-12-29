@@ -332,6 +332,7 @@ tegrastats_*.txt
 *.pem
 *.key
 credentials.json
+deploy/mosquitto/passwords
 
 # OS
 .DS_Store

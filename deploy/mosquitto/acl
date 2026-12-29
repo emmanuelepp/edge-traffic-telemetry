@@ -1,0 +1,5 @@
+user jetson
+topic write traffic/vehicles
+
+user telegraf
+topic read traffic/vehicles

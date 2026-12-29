@@ -20,11 +20,12 @@ Work in progress.
 - [x] Letterbox and NMS
 - [x] Vehicle detection and type with TensorRT
 - [x] FP32, FP16, and INT8 benchmark (latency, power, and accuracy)
-- [ ] Tracking and counting
-- [ ] Speed estimation via homography
-- [ ] Color classification
-- [ ] Telemetry over MQTT
-- [ ] Unattended daily runs with systemd
+- [x] Tracking and counting
+- [x] Speed estimation via homography
+- [x] Color classification
+- [x] Telemetry over MQTT, with a database and a dashboard on a Raspberry Pi
+- [ ] Check the count against a video counted by hand
+- [ ] Check the speed with a car at a known speed
 
 ## Benchmark
 
@@ -71,12 +72,13 @@ The pipeline is written in C++ and runs on the Jetson. Python is only used on th
 | `tests/` | GoogleTest unit tests |
 | `tools/` | Model preparation, labeling, and benchmark |
 | `configs/` | YAML configuration |
+| `deploy/` | Raspberry Pi services: MQTT broker, database, and dashboard |
 | `docs/` | Architecture diagram |
 | `results/` | Benchmark results |
 
 ## Build and test
 
-Requires CMake 3.24+, a C++20 compiler, and OpenCV 4 with FFmpeg support (`sudo apt install libopencv-dev` on Ubuntu). CMake downloads yaml-cpp and GoogleTest if they are not installed.
+Requires CMake 3.24+, a C++20 compiler, OpenCV 4 with FFmpeg support, and libmosquitto (`sudo apt install libopencv-dev libmosquitto-dev` on Ubuntu). CMake downloads yaml-cpp and GoogleTest if they are not installed.
 
 The pipeline itself also needs CUDA and TensorRT 11. Without them, CMake builds only the code that doesn't need a GPU and its tests.
 
@@ -188,6 +190,46 @@ Both limits are the light that comes from the side of the vehicle, where 100 is 
 A window adds its own light to the image, so a black car can look gray. The pipeline learns this haze from the darkest value of each point of the image and subtracts it. The haze can drop at once but takes about ten minutes to rise, so the first vehicles after the start are less reliable.
 
 It was checked by eye on three clips of five minutes from a sunny day, one in the morning and two at noon. With the limits taken from the other two clips, 88 of 104 vehicles got the right color. Only eight were red and three blue, vehicles with a doubtful color were left out, and it has not been tried on cloudy days or at dusk. The limits may need a change if the light is very different.
+
+## Send the data
+
+With an `mqtt` section, the pipeline also sends each vehicle to a Raspberry Pi, which stores it and shows it on a dashboard. Only live streams are sent, and never video:
+
+```json
+{"id":"1767032881250-000007","time":1767032901500,"type":"car","color":"white","speed_mph":31.3}
+```
+
+`time` is in milliseconds since 1970. `color` and `speed_mph` are left out when they are unknown.
+
+Each vehicle is first saved in `output/outbox` and deleted when the broker confirms it. If the network or the Raspberry Pi goes down, the table shows how many are unsent, and they are sent when it comes back, even after a restart. The database ignores a vehicle that arrives twice.
+
+The Raspberry Pi runs [Mosquitto](https://mosquitto.org) as the broker, [Telegraf](https://www.influxdata.com/time-series-platform/telegraf/) to move the messages to PostgreSQL, and [Grafana](https://grafana.com) for the dashboard. Everything in `deploy/` is configuration. On the Raspberry Pi, with Docker installed:
+
+```bash
+cd deploy
+./setup.sh
+docker compose up -d
+```
+
+`setup.sh` creates random passwords in `deploy/.env`, which Git ignores. Copy `MQTT_JETSON_PASSWORD` to `configs/config.local.yaml` on the Jetson:
+
+```yaml
+mqtt:
+  host: raspberrypi
+  port: 1883
+  user: jetson
+  password: "..."
+```
+
+The messages are not encrypted, so don't open port 1883 to the internet. Here the Jetson reaches the Raspberry Pi through a VPN, and the firewall blocks the port for the rest of the network.
+
+`deploy/` doesn't start Grafana. To add the dashboard to one that already runs on the same Raspberry Pi, copy these files to its provisioning folder and restart it:
+
+| File | Destination |
+|---|---|
+| `deploy/grafana/datasource.yaml` | `datasources/traffic.yaml` |
+| `deploy/grafana/traffic.json` | `dashboards/traffic.json` |
+| The value of `GRAFANA_DB_PASSWORD`, without a line break at the end | `traffic-password` |
 
 ## Export the model
 

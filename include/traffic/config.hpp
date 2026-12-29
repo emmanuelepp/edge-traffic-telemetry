@@ -48,6 +48,13 @@ struct ColorConfig {
     float white = 0.0F;
 };
 
+struct MqttConfig {
+    std::string host;
+    int port = 1883;
+    std::string user;
+    std::string password;
+};
+
 struct OutputConfig {
     bool save_frames = false;
     std::string frames_dir;
@@ -61,6 +68,7 @@ struct Config {
     CountingConfig counting;
     std::optional<RoadConfig> road;
     std::optional<ColorConfig> color;
+    std::optional<MqttConfig> mqtt;
     OutputConfig output;
 };
 

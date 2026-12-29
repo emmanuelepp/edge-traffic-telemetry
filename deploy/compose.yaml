@@ -1,0 +1,53 @@
+name: traffic
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: traffic-mosquitto
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./mosquitto:/mosquitto/config:ro
+      - mosquitto-data:/mosquitto/data
+    mem_limit: 128m
+
+  postgres:
+    image: postgres:18-alpine
+    container_name: traffic-postgres
+    restart: unless-stopped
+    network_mode: host
+    command: -c listen_addresses=127.0.0.1
+    environment:
+      POSTGRES_USER: traffic
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run setup.sh first}
+      TELEGRAF_DB_PASSWORD: ${TELEGRAF_DB_PASSWORD}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD}
+    volumes:
+      - ./postgres:/docker-entrypoint-initdb.d:ro
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U traffic
+      interval: 5s
+      retries: 12
+    mem_limit: 512m
+
+  telegraf:
+    image: telegraf:1.37-alpine
+    container_name: traffic-telegraf
+    restart: unless-stopped
+    network_mode: host
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    environment:
+      MQTT_TELEGRAF_PASSWORD: ${MQTT_TELEGRAF_PASSWORD}
+      TELEGRAF_DB_PASSWORD: ${TELEGRAF_DB_PASSWORD}
+    volumes:
+      - ./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+    mem_limit: 256m
+
+volumes:
+  mosquitto-data:
+  postgres-data:

@@ -1,0 +1,14 @@
+apiVersion: 1
+datasources:
+  - name: Traffic
+    type: grafana-postgresql-datasource
+    uid: traffic
+    access: proxy
+    url: 127.0.0.1:5432
+    user: grafana
+    jsonData:
+      database: traffic
+      sslmode: disable
+      postgresVersion: 1800
+    secureJsonData:
+      password: $__file{/etc/grafana/provisioning/traffic-password}

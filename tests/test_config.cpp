@@ -110,6 +110,22 @@ TEST_F(ConfigTest, ReadsTheRoad) {
               std::string::npos);
 }
 
+TEST_F(ConfigTest, ReadsTheDataServer) {
+    EXPECT_FALSE(load(kValid).mqtt);
+
+    const std::string mqtt = "mqtt: {host: server, port: 1883, user: jetson, password: secret}\n";
+    const auto config = load(kValid + mqtt);
+
+    ASSERT_TRUE(config.mqtt);
+    EXPECT_EQ(config.mqtt->host, "server");
+    EXPECT_EQ(config.mqtt->port, 1883);
+    EXPECT_EQ(config.mqtt->user, "jetson");
+    EXPECT_EQ(config.mqtt->password, "secret");
+    EXPECT_NE(error_for(kValid + replaced(mqtt, "1883", "0")).find("mqtt.port"), std::string::npos);
+    EXPECT_NE(error_for(kValid + replaced(mqtt, ", user: jetson", "")).find("mqtt.user"),
+              std::string::npos);
+}
+
 TEST_F(ConfigTest, ReadsTheColor) {
     EXPECT_FALSE(load(kValid).color);
 

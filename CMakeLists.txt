@@ -21,6 +21,8 @@ FetchContent_Declare(yaml-cpp
 FetchContent_MakeAvailable(yaml-cpp)
 find_package(Threads REQUIRED)
 find_package(OpenCV REQUIRED COMPONENTS core imgcodecs imgproc videoio)
+find_path(MOSQUITTO_INCLUDE_DIR mosquitto.h REQUIRED)
+find_library(MOSQUITTO_LIBRARY mosquitto REQUIRED)
 
 add_library(traffic_core
   src/capture.cpp
@@ -30,11 +32,13 @@ add_library(traffic_core
   src/frame_clock.cpp
   src/preprocess.cpp
   src/postprocess.cpp
+  src/publisher.cpp
   src/report.cpp
   src/road.cpp
   src/tracker.cpp)
-target_include_directories(traffic_core PUBLIC include)
-target_link_libraries(traffic_core PUBLIC yaml-cpp::yaml-cpp ${OpenCV_LIBS} Threads::Threads ${CMAKE_DL_LIBS})
+target_include_directories(traffic_core PUBLIC include ${MOSQUITTO_INCLUDE_DIR})
+target_link_libraries(traffic_core PUBLIC
+  yaml-cpp::yaml-cpp ${OpenCV_LIBS} ${MOSQUITTO_LIBRARY} Threads::Threads ${CMAKE_DL_LIBS})
 target_compile_options(traffic_core PRIVATE -Wall -Wextra -Wpedantic)
 
 # Code that needs the GPU, only built where TensorRT is installed

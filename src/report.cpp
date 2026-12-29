@@ -9,12 +9,12 @@
 
 #include "traffic/color.hpp"
 #include "traffic/postprocess.hpp"
+#include "traffic/road.hpp"
 
 namespace traffic {
 
 namespace {
 
-constexpr float kMilesPerHour = 2.23694F;
 constexpr std::array<int, 5> kWidths{4, 10, 8, 8, 8};
 constexpr int kTimeWidth = kWidths.back();
 constexpr int kNoteWidth =
@@ -44,7 +44,7 @@ std::string row(const std::string& number, const std::string& type, const std::s
 }
 
 std::string speed_text(const Passage& passage) {
-    return passage.speed ? std::to_string(std::lround(*passage.speed * kMilesPerHour)) + " mph"
+    return passage.speed ? std::to_string(std::lround(to_mph(*passage.speed))) + " mph"
                          : "no speed";
 }
 

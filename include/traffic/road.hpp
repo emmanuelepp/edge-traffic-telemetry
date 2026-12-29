@@ -26,5 +26,6 @@ private:
 };
 
 [[nodiscard]] std::optional<float> measure_speed(std::vector<Place> places);
+[[nodiscard]] float to_mph(float meters_per_second);
 
 }

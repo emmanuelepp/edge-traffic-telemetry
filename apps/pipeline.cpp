@@ -1,12 +1,14 @@
 #include <unistd.h>
 
 #include <chrono>
+#include <cstddef>
 #include <cstdlib>
 #include <ctime>
 #include <exception>
 #include <iomanip>
 #include <iostream>
 #include <opencv2/core/utils/logger.hpp>
+#include <optional>
 #include <sstream>
 #include <string>
 
@@ -15,6 +17,7 @@
 #include "traffic/config.hpp"
 #include "traffic/counter.hpp"
 #include "traffic/detector.hpp"
+#include "traffic/publisher.hpp"
 #include "traffic/report.hpp"
 #include "traffic/tracker.hpp"
 
@@ -22,6 +25,7 @@ namespace {
 
 constexpr int kFramesPerScreenStatus = 20;
 constexpr int kFramesPerLogStatus = 1200;
+constexpr const char* kOutbox = "output/outbox";
 
 std::string format_time(std::chrono::system_clock::time_point time, bool is_live) {
     const std::time_t seconds = std::chrono::system_clock::to_time_t(time);
@@ -32,10 +36,13 @@ std::string format_time(std::chrono::system_clock::time_point time, bool is_live
     return text.str();
 }
 
-std::string format_status(double milliseconds, int vehicles) {
+std::string format_status(double milliseconds, int vehicles, std::size_t unsent) {
     std::ostringstream text;
     text << std::fixed << std::setprecision(1) << milliseconds << " ms per frame  " << vehicles
          << " vehicles  " << traffic::Capture::broken_images() << " broken images";
+    if (unsent > 0) {
+        text << "  " << unsent << " unsent";
+    }
     return text.str();
 }
 
@@ -64,9 +71,14 @@ int main(int argc, char** argv) {
         const bool is_terminal = isatty(STDOUT_FILENO) == 1;
         const int frames_per_status = is_terminal ? kFramesPerScreenStatus : kFramesPerLogStatus;
         traffic::Report report(std::cout, is_terminal);
-        traffic::Capture capture(config.source, [&report](const std::string& text) {
+        const auto note = [&report](const std::string& text) {
             report.note(text, format_time(std::chrono::system_clock::now(), true));
-        });
+        };
+        std::optional<traffic::Publisher> publisher;
+        if (config.mqtt && is_live) {
+            publisher.emplace(*config.mqtt, kOutbox, note);
+        }
+        traffic::Capture capture(config.source, note);
         double total_ms = 0.0;
         int measured_frames = 0;
         while (const auto frame = capture.next()) {
@@ -85,10 +97,15 @@ int main(int argc, char** argv) {
             const auto video_start = is_live ? frame->arrival - frame->timestamp
                                              : std::chrono::system_clock::time_point{};
             for (const auto& passage : passages) {
-                report.add(passage, format_time(video_start + passage.time, is_live));
+                const auto time = video_start + passage.time;
+                report.add(passage, format_time(time, is_live));
+                if (publisher) {
+                    publisher->send(passage, time);
+                }
             }
             if (measured_frames == frames_per_status) {
-                report.status(format_status(total_ms / measured_frames, counter.total()));
+                report.status(format_status(total_ms / measured_frames, counter.total(),
+                                            publisher ? publisher->unsent() : 0));
                 total_ms = 0.0;
                 measured_frames = 0;
             }
