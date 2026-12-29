@@ -132,7 +132,13 @@ vehicle 2  truck  gray  10 mph  11:59:33
 vehicle 3  car  black  34 mph  11:59:42
 ```
 
-With a video file, the time is the position in the video. About once a minute it also prints how long a frame takes and how many vehicles it has counted.
+With a video file, the time is the position in the video. About once a minute it also prints how long a frame takes, how many vehicles it has counted, and how many images arrived broken:
+
+```
+frame 1200  35.68 ms  5 vehicles  3 broken images
+```
+
+A camera on WiFi drops part of the video when the signal is weak. A few broken images don't matter, because each vehicle is seen in dozens of them. Set `OPENCV_FFMPEG_DEBUG=1` to read the errors of the decoder.
 
 The speed needs the `road` section, described in [Measure the road](#measure-the-road). Without it, or when a vehicle is hard to see, the pipeline prints `no speed`. The color works the same way with the `color` section, described in [Set the color](#set-the-color).
 

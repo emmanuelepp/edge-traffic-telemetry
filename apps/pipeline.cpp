@@ -83,7 +83,8 @@ int main(int argc, char** argv) {
             print(passages, frame->timestamp, config.source.is_live());
             if (frame->index % kFramesPerStatus == 0) {
                 std::cout << "frame " << frame->index << "  " << elapsed.count() << " ms  "
-                          << counter.total() << " vehicles" << std::endl;
+                          << counter.total() << " vehicles  " << traffic::Capture::broken_images()
+                          << " broken images" << std::endl;
             }
         }
         print(counter.finish(), {}, false);

@@ -32,7 +32,7 @@ add_library(traffic_core
   src/road.cpp
   src/tracker.cpp)
 target_include_directories(traffic_core PUBLIC include)
-target_link_libraries(traffic_core PUBLIC yaml-cpp::yaml-cpp ${OpenCV_LIBS})
+target_link_libraries(traffic_core PUBLIC yaml-cpp::yaml-cpp ${OpenCV_LIBS} ${CMAKE_DL_LIBS})
 target_compile_options(traffic_core PRIVATE -Wall -Wextra -Wpedantic)
 
 # Code that needs the GPU, only built where TensorRT is installed

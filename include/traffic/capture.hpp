@@ -26,6 +26,7 @@ public:
 
     // Empty when the video ends
     [[nodiscard]] std::optional<Frame> next();
+    [[nodiscard]] static int broken_images();
 
 private:
     bool open();
