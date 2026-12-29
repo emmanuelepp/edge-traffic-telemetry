@@ -10,6 +10,10 @@ A fixed camera watches a street and the Jetson processes the video on the device
 
 The second picture is 1.6 seconds after the first, with the same white car. Each label is the record saved for that vehicle. The speed is an average, measured before the vehicle crosses the counting line.
 
+The records end up on a dashboard, here after about 45 minutes of traffic:
+
+![Dashboard with 367 vehicles, an average speed of 28 mph, and charts of vehicles per hour, speeds, types, and colors](docs/dashboard.png)
+
 ## Architecture
 
 ![Architecture: an IP camera streams to the Jetson, which detects, tracks, and measures each vehicle, then sends one record per vehicle over MQTT to a Raspberry Pi, which stores it and shows it on a dashboard](docs/architecture.png)
