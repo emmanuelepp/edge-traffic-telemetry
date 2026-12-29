@@ -16,6 +16,7 @@ constexpr float kAcceleration = 700.0F;
 constexpr float kVerticalAcceleration = 60.0F;
 constexpr float kMaxShared = 0.7F;
 constexpr float kShrinkGain = 0.1F;
+constexpr float kMaxUnclearSeconds = 2.0F;
 
 struct Pair {
     std::size_t vehicle;
@@ -91,9 +92,7 @@ std::vector<Track> Tracker::update(const std::vector<Detection>& detections, cv:
     image_ = {{0.0F, 0.0F}, cv::Size2f(image)};
     const float elapsed = seconds_between(time_, time);
     time_ = time;
-    std::erase_if(vehicles_, [this](const Vehicle& vehicle) {
-        return seconds_between(vehicle.track.last_seen, time_) > config_.max_lost_seconds;
-    });
+    std::erase_if(vehicles_, [this](const Vehicle& vehicle) { return is_lost(vehicle); });
     for (auto& vehicle : vehicles_) {
         vehicle.x.predict(elapsed);
         vehicle.y.predict(elapsed);
@@ -120,6 +119,11 @@ std::vector<Track> Tracker::update(const std::vector<Detection>& detections, cv:
         }
     }
     return visible;
+}
+
+bool Tracker::is_lost(const Vehicle& vehicle) const {
+    return seconds_between(vehicle.track.last_seen, time_) > config_.max_lost_seconds ||
+           seconds_between(vehicle.last_clear, time_) > kMaxUnclearSeconds;
 }
 
 void Tracker::match(const std::vector<Detection>& detections, std::vector<bool>& used,
@@ -177,6 +181,9 @@ void Tracker::follow(Vehicle& vehicle, const Detection& detection) {
     vehicle.track.class_id = detection.class_id;
     vehicle.track.confidence = detection.confidence;
     vehicle.track.last_seen = time_;
+    if (detection.confidence >= config_.start_confidence) {
+        vehicle.last_clear = time_;
+    }
 }
 
 void Tracker::start(const Detection& detection) {
@@ -187,7 +194,8 @@ void Tracker::start(const Detection& detection) {
         {{next_id_++, detection.box, detection.class_id, detection.confidence, time_, time_, {}},
          Motion(x, x_noise, kMaxSpeed, kAcceleration),
          Motion(y, y_noise, kMaxVerticalSpeed, kVerticalAcceleration),
-         detection.box.size()});
+         detection.box.size(),
+         time_});
 }
 
 void Tracker::merge_duplicates() {

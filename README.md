@@ -113,6 +113,8 @@ Each vehicle keeps the same number while it crosses the view. The `tracking` sec
 - `max_distance`: how far from its expected position a vehicle can appear, in standard deviations.
 - `max_lost_seconds`: how long to remember a vehicle that is out of sight, for example behind a sign.
 
+A vehicle also needs a detection above `start_confidence` every two seconds. Without this rule, a reflection in the window that looked a bit like a car absorbed the real cars that passed by it.
+
 `counting.line` is a vertical line, as a fraction of the image width. Each vehicle counts once, when its center crosses the line from left to right. Put it where vehicles are easy to see:
 
 ```yaml
@@ -125,14 +127,14 @@ The type is decided with every frame up to the line. The detector often takes a 
 The pipeline prints each vehicle when it leaves the view, or five seconds after the line if it stops there. The time is when it crossed the line:
 
 ```
-vehicle 1  car  31 mph  11:59:35
-vehicle 2  truck  10 mph  11:59:33
-vehicle 3  car  34 mph  11:59:42
+vehicle 1  car  white  31 mph  11:59:35
+vehicle 2  truck  gray  10 mph  11:59:33
+vehicle 3  car  black  34 mph  11:59:42
 ```
 
 With a video file, the time is the position in the video. About once a minute it also prints how long a frame takes and how many vehicles it has counted.
 
-The speed needs the `road` section, described in [Measure the road](#measure-the-road). Without it, or when a vehicle is hard to see, the pipeline prints `no speed`.
+The speed needs the `road` section, described in [Measure the road](#measure-the-road). Without it, or when a vehicle is hard to see, the pipeline prints `no speed`. The color works the same way with the `color` section, described in [Set the color](#set-the-color).
 
 The camera stamps some frames about 0.2 s late, so the pipeline evens out the times using the frame rate.
 
@@ -163,6 +165,22 @@ uv run tools/calibrate_road.py
 It finds the curve of the lens and the position of the camera, and corrects for the sides of the vehicle that the camera sees at an angle. Repeat it if the camera moves.
 
 The speed is an average over the last three seconds before the line. On ten vehicles of a known model, the length measured this way was 4% short on average. The speed has not been checked yet with a car of known speed.
+
+## Set the color
+
+The colors are black, gray, white, red, and blue. Silver and beige count as gray. Add this to `configs/config.local.yaml`:
+
+```yaml
+color:
+  black: 4.2
+  white: 7.4
+```
+
+Both limits are the light that comes from the side of the vehicle, where 100 is a fully white pixel. Below `black` it is black, above `white` it is white, and gray in between. Red and blue need a clear tint.
+
+A window adds its own light to the image, so a black car can look gray. The pipeline learns this haze from the darkest value of each point of the image and subtracts it. The haze can drop at once but takes about ten minutes to rise, so the first vehicles after the start are less reliable.
+
+It was checked by eye on three clips of five minutes from a sunny day, one in the morning and two at noon. With the limits taken from the other two clips, 88 of 104 vehicles got the right color. Only eight were red and three blue, vehicles with a doubtful color were left out, and it has not been tried on cloudy days or at dusk. The limits may need a change if the light is very different.
 
 ## Export the model
 

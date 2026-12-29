@@ -87,6 +87,25 @@ TEST_F(TrackerTest, FollowsWeakDetectionsButNeverStartsWithOne) {
     EXPECT_EQ(tracks[0].id, 1);
 }
 
+TEST_F(TrackerTest, ForgetsAVehicleThatIsNotClearForTooLong) {
+    drive(0, 200);
+    for (int ms = 250; ms <= 2200; ms += 50) {
+        ASSERT_EQ(see({car(position(200), 900, 0.3F)}, ms).size(), 1U) << ms;
+    }
+
+    EXPECT_TRUE(see({car(position(200), 900, 0.3F)}, 2250).empty());
+}
+
+TEST_F(TrackerTest, FollowsAStoppedVehicleThatIsClearFromTimeToTime) {
+    drive(0, 200);
+    for (int ms = 250; ms <= 10000; ms += 50) {
+        const float confidence = ms % 1500 == 0 ? 0.6F : 0.3F;
+        const auto tracks = see({car(position(200), 900, confidence)}, ms);
+        ASSERT_EQ(tracks.size(), 1U) << ms;
+        EXPECT_EQ(tracks[0].id, 1) << ms;
+    }
+}
+
 TEST_F(TrackerTest, DoesNotCountAPartAsAnotherVehicle) {
     drive(0, 300);
     traffic::Detection rear = car(position(350));

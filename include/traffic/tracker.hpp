@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <opencv2/core.hpp>
+#include <optional>
 #include <vector>
 
 #include "traffic/config.hpp"
@@ -17,6 +18,7 @@ struct Track {
     std::chrono::microseconds first_seen{0};
     std::chrono::microseconds last_seen{0};
     std::vector<int> joined_ids;
+    std::optional<cv::Vec3f> light = std::nullopt;
 };
 
 class Motion {
@@ -51,10 +53,12 @@ private:
         Motion x;
         Motion y;
         cv::Size2f size;
+        std::chrono::microseconds last_clear{0};
 
         [[nodiscard]] cv::Rect2f expected_box() const;
     };
 
+    [[nodiscard]] bool is_lost(const Vehicle& vehicle) const;
     void match(const std::vector<Detection>& detections, std::vector<bool>& used,
                float min_confidence);
     [[nodiscard]] cv::Rect2f whole_box(const Vehicle& vehicle, const Detection& detection) const;

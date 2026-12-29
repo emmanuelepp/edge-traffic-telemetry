@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "traffic/capture.hpp"
+#include "traffic/color.hpp"
 #include "traffic/config.hpp"
 #include "traffic/counter.hpp"
 #include "traffic/detector.hpp"
@@ -35,6 +36,7 @@ void print(const std::vector<traffic::Passage>& passages, std::chrono::microseco
     for (const auto& passage : passages) {
         const auto seconds = std::chrono::system_clock::to_time_t(start + passage.time);
         std::cout << "vehicle " << passage.number << "  " << traffic::vehicle_type(passage.class_id)
+                  << "  " << (passage.color ? traffic::color_name(*passage.color) : "no color")
                   << "  ";
         if (passage.speed) {
             std::cout << std::lround(*passage.speed * kMilesPerHour) << " mph";
@@ -63,12 +65,17 @@ int main(int argc, char** argv) {
 
         traffic::Detector detector(config.detection);
         traffic::Tracker tracker(config.tracking);
-        traffic::Counter counter(config.counting, config.tracking.max_lost_seconds, config.road);
+        traffic::LightMeter light_meter;
+        traffic::Counter counter(config.counting, config.tracking.max_lost_seconds, config.road,
+                                 config.color);
         traffic::Capture capture(config.source.uri);
         while (const auto frame = capture.next()) {
             const auto start = std::chrono::steady_clock::now();
-            const auto tracks = tracker.update(detector.detect(frame->image), frame->image.size(),
-                                               frame->timestamp);
+            auto tracks = tracker.update(detector.detect(frame->image), frame->image.size(),
+                                         frame->timestamp);
+            if (config.color) {
+                light_meter.measure(frame->image, frame->timestamp, tracks);
+            }
             const auto passages = counter.update(tracks, frame->image.size(), frame->timestamp);
             const std::chrono::duration<double, std::milli> elapsed =
                 std::chrono::steady_clock::now() - start;

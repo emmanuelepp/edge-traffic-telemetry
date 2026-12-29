@@ -65,6 +65,18 @@ std::optional<RoadConfig> read_road(const YAML::Node& root) {
     return road;
 }
 
+std::optional<ColorConfig> read_color(const YAML::Node& root) {
+    if (!root["color"]) {
+        return std::nullopt;
+    }
+    ColorConfig color;
+    color.black = require<float>(root, "color", "black");
+    color.white = require<float>(root, "color", "white");
+    check(color.black > 0.0F && color.black < color.white && color.white < 100.0F,
+          "'color.black' must be lower than 'color.white', both between 0 and 100");
+    return color;
+}
+
 Config parse(const YAML::Node& root) {
     check(root.IsMap(), "expected a YAML map at the top level");
 
@@ -102,6 +114,7 @@ Config parse(const YAML::Node& root) {
           "'counting.line' must be between 0 and 1");
 
     config.road = read_road(root);
+    config.color = read_color(root);
 
     auto& output = config.output;
     output.save_frames = require<bool>(root, "output", "save_frames");

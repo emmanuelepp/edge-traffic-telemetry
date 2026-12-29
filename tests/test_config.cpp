@@ -99,6 +99,23 @@ TEST_F(ConfigTest, ReadsTheRoad) {
               std::string::npos);
 }
 
+TEST_F(ConfigTest, ReadsTheColor) {
+    EXPECT_FALSE(load(kValid).color);
+
+    const std::string color = "color: {black: 4.2, white: 7.4}\n";
+    const auto config = load(kValid + color);
+
+    ASSERT_TRUE(config.color);
+    EXPECT_FLOAT_EQ(config.color->black, 4.2F);
+    EXPECT_FLOAT_EQ(config.color->white, 7.4F);
+    EXPECT_NE(error_for(kValid + replaced(color, "4.2", "8")).find("color.black"),
+              std::string::npos);
+    EXPECT_NE(error_for(kValid + replaced(color, "4.2", "0")).find("color.black"),
+              std::string::npos);
+    EXPECT_NE(error_for(kValid + replaced(color, ", white: 7.4", "")).find("color.white"),
+              std::string::npos);
+}
+
 TEST_F(ConfigTest, RejectsInvalidValues) {
     EXPECT_NE(error_for(replaced(kValid, "640", "big")).find("detection.imgsz"), std::string::npos);
     EXPECT_NE(error_for(replaced(kValid, "640", "650")).find("multiple of 32"), std::string::npos);

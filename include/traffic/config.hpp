@@ -42,6 +42,11 @@ struct RoadConfig {
     cv::Matx33d homography = cv::Matx33d::eye();
 };
 
+struct ColorConfig {
+    float black = 0.0F;
+    float white = 0.0F;
+};
+
 struct OutputConfig {
     bool save_frames = false;
     std::string frames_dir;
@@ -54,6 +59,7 @@ struct Config {
     TrackingConfig tracking;
     CountingConfig counting;
     std::optional<RoadConfig> road;
+    std::optional<ColorConfig> color;
     OutputConfig output;
 };
 

@@ -2,8 +2,10 @@
 
 #include <chrono>
 #include <opencv2/core.hpp>
+#include <optional>
 #include <vector>
 
+#include "traffic/color.hpp"
 #include "traffic/counter.hpp"
 
 namespace {
@@ -40,6 +42,23 @@ protected:
         EXPECT_TRUE(see(ms + 50, {vehicle(1, 600.0F, classes.back())}).empty());
         const auto passages = counter_.finish();
         return passages.size() == 1 ? passages[0].class_id : -1;
+    }
+
+    static traffic::Track lit(traffic::Track track, float light) {
+        track.light = cv::Vec3f::all(light);
+        return track;
+    }
+
+    std::optional<traffic::Color> color_after(const std::vector<float>& lights) {
+        int ms = 0;
+        for (const float light : lights) {
+            EXPECT_TRUE(see(ms += 50, {lit(vehicle(1, 300.0F), light)}).empty());
+        }
+        for (int after = 0; after < 100; ++after) {
+            (void)see(ms += 50, {lit(vehicle(1, 600.0F), 50.0F)});
+        }
+        const auto passages = see(ms + 200, {vehicle(1, 600.0F)});
+        return passages.size() == 1 ? passages[0].color : std::nullopt;
     }
 
     traffic::Counter counter_{{0.5F}, 1.5F};
@@ -172,6 +191,33 @@ TEST_F(CounterTest, MeasuresTheSpeedWhenItCrossesNotWhileItWaits) {
     const auto passages = counter_.finish();
     ASSERT_EQ(passages.size(), 1U);
     EXPECT_NEAR(passages[0].speed.value_or(0.0F), 4.0F, 0.04F);
+}
+
+TEST_F(CounterTest, HasNoColorWithoutItsLimits) {
+    EXPECT_FALSE(color_after(std::vector<float>(10, 5.0F)));
+}
+
+TEST_F(CounterTest, TakesTheColorFromTheLastSecondsBeforeTheLine) {
+    counter_ = traffic::Counter({0.5F}, 1.5F, std::nullopt, traffic::ColorConfig{4.0F, 8.0F});
+    std::vector<float> lights(100, 1.0F);
+    lights.insert(lights.end(), 60, 5.0F);
+
+    EXPECT_EQ(color_after(lights), traffic::Color::kGray);
+}
+
+TEST_F(CounterTest, KeepsTheColorWhenTwoNumbersJoin) {
+    counter_ = traffic::Counter({0.5F}, 1.5F, std::nullopt, traffic::ColorConfig{4.0F, 8.0F});
+    for (int ms = 0; ms < 500; ms += 50) {
+        EXPECT_TRUE(see(ms, {vehicle(1, 300.0F), lit(vehicle(2, 300.0F), 10.0F)}).empty());
+    }
+    auto joined = vehicle(1, 600.0F);
+    joined.joined_ids = {2};
+    EXPECT_TRUE(see(500, {joined}).empty());
+
+    const auto passages = counter_.finish();
+
+    ASSERT_EQ(passages.size(), 1U);
+    EXPECT_EQ(passages[0].color, traffic::Color::kWhite);
 }
 
 TEST_F(CounterTest, KeepsTheTypeWithOneWrongFrame) {

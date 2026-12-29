@@ -23,6 +23,7 @@ find_package(OpenCV REQUIRED COMPONENTS core imgcodecs imgproc videoio)
 
 add_library(traffic_core
   src/capture.cpp
+  src/color.cpp
   src/config.cpp
   src/counter.cpp
   src/frame_clock.cpp

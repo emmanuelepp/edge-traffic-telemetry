@@ -10,7 +10,7 @@ constexpr int kCar = 2;
 constexpr float kMinOtherShare = 0.3F;
 constexpr std::chrono::milliseconds kSameCrossing{500};
 constexpr std::chrono::seconds kMaxWait{5};
-constexpr std::chrono::seconds kSpeedWindow{3};
+constexpr std::chrono::seconds kWindow{3};
 
 int most_voted(const std::map<int, float>& votes) {
     float total = 0.0F;
@@ -34,10 +34,11 @@ int most_voted(const std::map<int, float>& votes) {
 }
 
 Counter::Counter(const CountingConfig& config, float max_lost_seconds,
-                 const std::optional<RoadConfig>& road)
+                 const std::optional<RoadConfig>& road, const std::optional<ColorConfig>& color)
     : config_(config),
       max_lost_(std::chrono::duration_cast<std::chrono::microseconds>(
-          std::chrono::duration<float>(max_lost_seconds))) {
+          std::chrono::duration<float>(max_lost_seconds))),
+      color_(color) {
     if (road) {
         road_.emplace(*road);
     }
@@ -61,12 +62,18 @@ void Counter::follow(const Track& track, cv::Size image) {
         return;
     }
     vehicle.votes[track.class_id] += track.confidence;
-    std::erase_if(vehicle.places,
-                  [&](const Place& place) { return place.time <= track.last_seen - kSpeedWindow; });
+    const auto is_old = [&](const auto& sample) {
+        return sample.time <= track.last_seen - kWindow;
+    };
+    std::erase_if(vehicle.places, is_old);
+    std::erase_if(vehicle.lights, is_old);
     if (road_) {
         if (const auto position = road_->locate(track.box, image)) {
             vehicle.places.push_back({track.last_seen, *position, track.confidence});
         }
+    }
+    if (track.light) {
+        vehicle.lights.push_back({track.last_seen, *track.light, track.confidence});
     }
     const float line = config_.line * static_cast<float>(image.width);
     const bool is_before_line = track.box.x + track.box.width / 2.0F < line;
@@ -92,6 +99,8 @@ void Counter::join(Vehicle& vehicle, const std::vector<int>& joined_ids) {
         }
         vehicle.places.insert(vehicle.places.end(), joined->second.places.begin(),
                               joined->second.places.end());
+        vehicle.lights.insert(vehicle.lights.end(), joined->second.lights.begin(),
+                              joined->second.lights.end());
         vehicle.before_line |= joined->second.before_line;
         vehicle.reported |= joined->second.reported;
         if (!vehicle.crossed_at) {
@@ -109,7 +118,8 @@ std::vector<Passage> Counter::report(std::chrono::microseconds time) {
         if (vehicle.crossed_at && !vehicle.reported &&
             (is_gone || time - *vehicle.crossed_at > kMaxWait)) {
             passages.push_back({++total_, most_voted(vehicle.votes), *vehicle.crossed_at,
-                                measure_speed(vehicle.places)});
+                                measure_speed(vehicle.places),
+                                color_ ? choose_color(vehicle.lights, *color_) : std::nullopt});
             vehicle.reported = true;
         }
         return is_gone;
