@@ -53,6 +53,9 @@ def main() -> None:
     print(fp16)
 
     paths = sorted(args.images.glob("*.jpg"))
+    if not paths:
+        print(f"No images in {args.images}, skipping INT8")
+        return
     paths = random.Random(0).sample(paths, min(args.count, len(paths)))
     calibration = np.stack([load_image(path, size) for path in paths])
 
