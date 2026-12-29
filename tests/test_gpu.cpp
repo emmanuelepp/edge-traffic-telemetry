@@ -4,9 +4,7 @@
 
 namespace {
 
-TEST(Gpu, TensorRtMatchesItsHeaders) {
-    EXPECT_EQ(getInferLibVersion(), NV_TENSORRT_VERSION);
-}
+TEST(Gpu, TensorRtMatchesItsHeaders) { EXPECT_EQ(getInferLibVersion(), NV_TENSORRT_VERSION); }
 
 TEST(Gpu, FindsADevice) {
     int device_count = 0;

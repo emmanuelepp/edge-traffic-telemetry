@@ -1,9 +1,4 @@
-"""Download the COCO images used to calibrate INT8 and to measure accuracy.
-
-Run it from the project root:
-
-    uv run tools/download_coco.py
-"""
+"""Download the COCO images used to calibrate INT8 and to measure accuracy."""
 
 import json
 import random
@@ -12,7 +7,7 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-URL = "http://images.cocodataset.org"
+URL = "https://s3.amazonaws.com/images.cocodataset.org"
 OUTPUT = Path("datasets/coco")
 VEHICLES = {"car", "motorcycle", "bus", "truck"}
 CALIBRATION_IMAGES = 512

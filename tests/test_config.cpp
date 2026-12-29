@@ -181,4 +181,4 @@ TEST(RepoConfig, DefaultConfigIsValid) {
     EXPECT_NO_THROW((void)traffic::load_config(PROJECT_ROOT "/configs/config.yaml"));
 }
 
-}  // namespace
+}

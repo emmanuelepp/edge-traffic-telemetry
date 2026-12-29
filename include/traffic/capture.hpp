@@ -60,4 +60,4 @@ private:
     std::deque<Frame> ready_;
     std::jthread reader_;
 };
-}  // namespace traffic
+}

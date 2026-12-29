@@ -2,12 +2,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["numpy", "pycocotools>=2.0.8"]
 # ///
-"""Turn the files made on the Jetson into the benchmark table.
-
-Run it from the project root:
-
-    uv run tools/report.py
-"""
+"""Turn the files made on the Jetson into the benchmark table."""
 
 import argparse
 import contextlib

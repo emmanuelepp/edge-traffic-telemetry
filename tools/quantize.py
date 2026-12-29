@@ -12,12 +12,7 @@
 # url = "https://download.pytorch.org/whl/cpu"
 # explicit = true
 # ///
-"""Make the FP16 and INT8 versions of the FP32 model with ModelOpt.
-
-Run it from the project root:
-
-    uv run tools/quantize.py
-"""
+"""Make the FP16 and INT8 versions of the FP32 model with ModelOpt."""
 
 import argparse
 import random

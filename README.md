@@ -15,7 +15,7 @@ The editable source is [docs/architecture.drawio](docs/architecture.drawio).
 Work in progress.
 
 - [x] Configuration loading and validation
-- [x] YOLOv8n export to ONNX
+- [x] YOLO export to ONNX
 - [x] Capture from a video file or RTSP camera, with automatic reconnection
 - [x] Letterbox and NMS
 - [x] Vehicle detection and type with TensorRT

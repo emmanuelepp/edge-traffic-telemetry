@@ -19,6 +19,7 @@ services:
     command: -c listen_addresses=127.0.0.1
     environment:
       POSTGRES_USER: traffic
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run setup.sh first}
       TELEGRAF_DB_PASSWORD: ${TELEGRAF_DB_PASSWORD}
       GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD}

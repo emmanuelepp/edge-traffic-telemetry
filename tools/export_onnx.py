@@ -1,12 +1,4 @@
-"""Export the YOLO model to ONNX for TensorRT.
-
-Run it from the project root:
-
-    uv run tools/export_onnx.py
-
-The output is FP32. TensorRT 11 reads the precision from the ONNX file, so the FP16 and
-INT8 versions are made from this one.
-"""
+"""Export the YOLO model to ONNX for TensorRT."""
 
 import argparse
 import os

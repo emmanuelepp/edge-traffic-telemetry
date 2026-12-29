@@ -145,7 +145,7 @@ Config parse(const YAML::Node& root) {
     return config;
 }
 
-}  // namespace
+}
 
 bool SourceConfig::is_live() const {
     return uri.starts_with("rtsp://") || uri.starts_with("rtsps://");
@@ -163,4 +163,4 @@ Config load_config(const std::filesystem::path& path) {
     }
 }
 
-}  // namespace traffic
+}

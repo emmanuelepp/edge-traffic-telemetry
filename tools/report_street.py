@@ -2,12 +2,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["numpy", "opencv-python-headless>=4.10", "pycocotools>=2.0.8"]
 # ///
-"""Compare the engines with the labeled street frames.
-
-Run it from the project root:
-
-    uv run tools/report_street.py
-"""
+"""Compare the engines with the labeled street frames."""
 
 import argparse
 import contextlib

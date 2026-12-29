@@ -1,9 +1,5 @@
 """Correct the drafted labels in a window.
 
-Run it from the project root:
-
-    uv run tools/review_labels.py
-
 Keys: space next, a back, x delete the box under the mouse, q save and quit.
 1 car, 2 motorcycle, 3 bus, 4 truck change the box under the mouse.
 Drag with the left button to add a box.

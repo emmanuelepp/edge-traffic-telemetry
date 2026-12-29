@@ -1,9 +1,4 @@
-"""Save the boxes Ultralytics finds in a few frames, to compare them with the C++ code.
-
-Run it from the project root:
-
-    uv run tools/export_reference.py
-"""
+"""Save the boxes Ultralytics finds in a few frames, to compare them with the C++ code."""
 
 from ultralytics.utils.ops import scale_boxes
 from ultralytics.utils.nms import non_max_suppression

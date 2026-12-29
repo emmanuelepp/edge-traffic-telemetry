@@ -1,9 +1,4 @@
-"""Pick street frames and draft their labels with a large model, to correct them by hand.
-
-Run it from the project root:
-
-    uv run tools/draft_labels.py
-"""
+"""Pick street frames and draft their labels with a large model, to correct them by hand."""
 
 import argparse
 import json

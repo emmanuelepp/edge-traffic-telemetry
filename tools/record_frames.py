@@ -1,9 +1,4 @@
-"""Save frames from the camera for the calibration and test sets.
-
-Run it from the project root:
-
-    uv run tools/record_frames.py --minutes 20 --every 2
-"""
+"""Save frames from the camera for the calibration and test sets."""
 
 import argparse
 import time

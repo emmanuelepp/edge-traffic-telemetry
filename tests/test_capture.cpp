@@ -92,4 +92,4 @@ TEST(Capture, StillPrintsTheOtherVideoErrors) {
               std::string::npos);
 }
 
-}  // namespace
+}

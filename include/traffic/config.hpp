@@ -75,4 +75,4 @@ struct Config {
 // Throws std::runtime_error if a key is missing or invalid
 [[nodiscard]] Config load_config(const std::filesystem::path& path);
 
-}  // namespace traffic
+}
